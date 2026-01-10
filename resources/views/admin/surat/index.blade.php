@@ -1,0 +1,138 @@
+@extends('layouts.admin')
+
+@section('title', 'Arsip Surat')
+@section('header', 'Arsip Surat Pengantar')
+@section('subheader', 'Riwayat pembuatan surat pengantar RT')
+
+@section('breadcrumb')
+    <a href="{{ route('dashboard') }}" class="hover:text-blue-600">Dashboard</a>
+    <span class="mx-2">/</span>
+    <span class="text-blue-600">Surat</span>
+@endsection
+
+@section('content')
+    <div class="flex flex-col md:flex-row md:items-center md:justify-between mb-6 gap-4">
+        <form method="GET" class="flex-1 max-w-md">
+            <div class="relative">
+                <input type="text" name="search" value="{{ request('search') }}"
+                       placeholder="Cari No. Surat atau Nama Warga..."
+                       class="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                <i class="fas fa-search absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"></i>
+            </div>
+        </form>
+
+        <a href="{{ route('surat.create') }}"
+           class="inline-flex items-center px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition">
+            <i class="fas fa-plus mr-2"></i>
+            Buat Surat Pengantar
+        </a>
+    </div>
+
+    <!-- Type Tabs -->
+    <div class="mb-6 border-b border-gray-200">
+        <ul class="flex flex-wrap -mb-px text-sm font-medium text-center text-gray-500">
+            <li class="mr-2">
+                <a href="{{ route('surat.index') }}"
+                   class="inline-block p-4 border-b-2 rounded-t-lg {{ !request('tipe') ? 'text-blue-600 border-blue-600 active' : 'border-transparent hover:text-gray-600 hover:border-gray-300' }}">
+                   <i class="fas fa-layer-group mr-2"></i>Semua
+                </a>
+            </li>
+            <li class="mr-2">
+                <a href="{{ route('surat.index', ['tipe' => 'personal']) }}"
+                   class="inline-block p-4 border-b-2 rounded-t-lg {{ request('tipe') == 'personal' ? 'text-blue-600 border-blue-600 active' : 'border-transparent hover:text-gray-600 hover:border-gray-300' }}">
+                   <i class="fas fa-user mr-2"></i>Personal
+                </a>
+            </li>
+            <li class="mr-2">
+                <a href="{{ route('surat.index', ['tipe' => 'publik']) }}"
+                   class="inline-block p-4 border-b-2 rounded-t-lg {{ request('tipe') == 'publik' ? 'text-blue-600 border-blue-600 active' : 'border-transparent hover:text-gray-600 hover:border-gray-300' }}">
+                   <i class="fas fa-users mr-2"></i>Publik
+                </a>
+            </li>
+        </ul>
+    </div>
+
+    <!-- Surat List -->
+    <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+        <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+                <thead class="bg-gray-50 border-b border-gray-100">
+                    <tr>
+                        <x-th-sort sort="nomor_surat" label="No. Surat" />
+                        <x-th-sort sort="created_at" label="Tanggal" />
+                        <th class="px-4 py-3 text-xs font-semibold text-gray-500 uppercase">Warga</th>
+                        <x-th-sort sort="jenis" label="Jenis / Keperluan" />
+                        <x-th-sort sort="status" label="Status" />
+                        <th class="px-4 py-3 text-xs font-semibold text-gray-500 uppercase text-center">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-100">
+                    @forelse($surat as $s)
+                    <tr class="hover:bg-gray-50 transition">
+                        <td class="px-4 py-3 text-sm font-mono text-gray-900 font-medium">
+                            {{ $s->nomor_surat }}
+                        </td>
+                        <td class="px-4 py-3 text-sm text-gray-600">
+                            {{ $s->tanggal_surat->format('d/m/Y') }}
+                        </td>
+                        <td class="px-4 py-3">
+                            <p class="text-sm font-medium text-gray-900">{{ $s->warga->nama ?? 'Warga Dihapus' }}</p>
+                            <p class="text-xs text-gray-500">{{ $s->warga->nik ?? '-' }}</p>
+                        </td>
+                        <td class="px-4 py-3">
+                            <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-blue-50 text-blue-700 mb-1">
+                                {{ $s->jenis_label }}
+                            </span>
+                            <p class="text-sm text-gray-600 line-clamp-1">{{ $s->keperluan }}</p>
+                        </td>
+                        <td class="px-4 py-3">
+                            @if($s->status == 'approved')
+                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">
+                                    <i class="fas fa-check-circle mr-1"></i> Disetujui
+                                </span>
+                            @elseif($s->status == 'rejected')
+                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-800">
+                                    <i class="fas fa-times-circle mr-1"></i> Ditolak
+                                </span>
+                            @else
+                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800">
+                                    <i class="fas fa-clock mr-1"></i> Menunggu
+                                </span>
+                            @endif
+                        </td>
+                        <td class="px-4 py-3 text-center">
+                            <div class="flex items-center justify-center space-x-2">
+                                <a href="{{ route('surat.show', $s) }}" class="text-blue-600 hover:text-blue-900" title="Lihat">
+                                    <i class="fas fa-eye"></i>
+                                </a>
+                                @if(Auth::user()->canManageSurat())
+                                <form action="{{ route('surat.destroy', $s) }}" method="POST" class="inline"
+                                      data-confirm-delete="true"
+                                      data-title="Hapus Surat?"
+                                      data-text="Surat nomor {{ $s->nomor_surat }} akan dihapus.">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button type="submit" class="text-gray-400 hover:text-red-600" title="Hapus">
+                                        <i class="fas fa-trash"></i>
+                                    </button>
+                                </form>
+                                @endif
+                            </div>
+                        </td>
+                    </tr>
+                    @empty
+                    <tr>
+                        <td colspan="6" class="px-4 py-12 text-center text-gray-500">
+                            <i class="far fa-envelope text-4xl mb-3 text-gray-300"></i>
+                            <p>Belum ada arsip surat</p>
+                        </td>
+                    </tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+        <div class="px-4 py-3 border-t border-gray-200">
+            {{ $surat->links() }}
+        </div>
+    </div>
+@endsection
