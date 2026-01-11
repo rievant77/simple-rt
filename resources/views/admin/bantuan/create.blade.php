@@ -46,11 +46,8 @@
                 </div>
                 <div>
                     <label class="block text-sm font-medium text-gray-700 mb-1">Sumber Dana <span class="text-red-500">*</span></label>
-                    <div class="relative">
-                        <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-gray-500">Rp</span>
-                        <input type="number" name="nominal" value="{{ old('nominal', 0) }}" min="0"
-                               class="w-full pl-10 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
-                    </div>
+                    <input type="text" name="nominal" value="{{ old('nominal', 0) }}" inputmode="numeric"
+                           class="currency-input w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
                 </div>
                 <div>
                     <label class="block text-sm font-medium text-gray-700 mb-1">Status Keaktifan <span class="text-red-500">*</span></label>

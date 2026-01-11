@@ -43,6 +43,10 @@ class PengeluaranController extends Controller
 
     public function store(Request $request)
     {
+        $request->merge([
+            'nominal' => $this->normalizeCurrency($request->nominal),
+        ]);
+
         $validated = $request->validate([
             'judul' => 'required|string|max:255',
             'keterangan' => 'nullable|string',
@@ -71,6 +75,10 @@ class PengeluaranController extends Controller
 
     public function update(Request $request, Pengeluaran $pengeluaran)
     {
+        $request->merge([
+            'nominal' => $this->normalizeCurrency($request->nominal),
+        ]);
+
         $validated = $request->validate([
             'judul' => 'required|string|max:255',
             'keterangan' => 'nullable|string',

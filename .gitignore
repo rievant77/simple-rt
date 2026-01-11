@@ -16,6 +16,8 @@
 /public/build
 /public/hot
 /public/storage
+/public/warga
+/public/uploads
 /storage/*.key
 /storage/pail
 /vendor

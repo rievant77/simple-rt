@@ -17,21 +17,63 @@
         <link href="https://fonts.bunny.net/css?family=inter:400,500,600,700&display=swap" rel="stylesheet" />
 
         <!-- Font Awesome -->
-        <!-- Font Awesome -->
         <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
 
         <!-- Select2 CSS -->
         <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
         <style>
+            /* Modern Theme Overrides */
+            body {
+                background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 50%, #f1f5f9 100%);
+                min-height: 100vh;
+            }
+
+            /* Glassmorphism & Cards */
+            .glass-card, .bg-white {
+                background: rgba(255, 255, 255, 0.9);
+                backdrop-filter: blur(12px);
+                border: 1px solid rgba(255, 255, 255, 0.5);
+                box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.02), 0 2px 4px -1px rgba(0, 0, 0, 0.02);
+                border-radius: 1rem; /* rounded-2xl */
+            }
+
+            /* Sidebar Modernization */
+            aside {
+                background: rgba(255, 255, 255, 0.95) !important;
+                border-right: 1px solid rgba(226, 232, 240, 0.8) !important;
+            }
+
+            /* Select2 Modernization */
             .select2-container .select2-selection--single {
-                height: 42px !important;
-                border-color: #d1d5db !important; /* gray-300 */
-                border-radius: 0.5rem !important; /* rounded-lg */
+                height: 46px !important;
+                border: 1px solid #e2e8f0 !important;
+                border-radius: 0.75rem !important; /* rounded-xl */
+                background-color: #f8fafc !important;
                 display: flex !important;
                 align-items: center !important;
+                padding-left: 1rem !important;
+                transition: all 0.2s;
+            }
+            .select2-container--default .select2-selection--single:focus {
+                border-color: #6366f1 !important;
+                box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
             }
             .select2-container--default .select2-selection--single .select2-selection__arrow {
-                height: 40px !important;
+                height: 44px !important;
+                right: 8px !important;
+            }
+
+            /* Form Inputs */
+            input[type="text"], input[type="email"], input[type="password"], input[type="number"], input[type="date"], select, textarea {
+                border-radius: 0.75rem !important;
+                border-color: #e2e8f0 !important;
+                background-color: #f8fafc !important;
+                padding-top: 0.75rem !important;
+                padding-bottom: 0.75rem !important;
+            }
+            input:focus, select:focus, textarea:focus {
+                border-color: #6366f1 !important;
+                box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1) !important;
             }
         </style>
 
@@ -156,7 +198,7 @@
              x-transition:leave-start="opacity-100"
              x-transition:leave-end="opacity-0"
              @click="sidebarOpen = false"
-             class="fixed inset-0 z-30 bg-black bg-opacity-50 lg:hidden">
+             class="fixed inset-0 z-40 bg-black bg-opacity-50 lg:hidden">
         </div>
 
         <!-- jQuery -->
@@ -169,10 +211,28 @@
 
         <script>
             $(document).ready(function() {
-                // Initialize Select2
-                $('.select2').select2({
+                // Initialize Select2 (Exclude SweetAlert2 inputs)
+                $('select:not(.swal2-select)').select2({
                     width: '100%',
                     placeholder: "Pilih..."
+                });
+
+                const formatRupiah = (value) => {
+                    const digits = value.replace(/[^0-9]/g, '');
+                    if (!digits) return '';
+                    return 'Rp ' + digits.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+                };
+
+                const applyCurrencyFormat = (input) => {
+                    input.value = formatRupiah(input.value);
+                };
+
+                $('.currency-input').each(function() {
+                    applyCurrencyFormat(this);
+                });
+
+                $(document).on('input', '.currency-input', function() {
+                    applyCurrencyFormat(this);
                 });
 
                 // Initialize Flatpickr

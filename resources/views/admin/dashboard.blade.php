@@ -2,200 +2,212 @@
 
 @section('title', 'Dashboard')
 @section('header', 'Dashboard')
-@section('subheader', 'Selamat datang, ' . Auth::user()->name)
-
-@section('breadcrumb')
-    <span class="text-blue-600">Dashboard</span>
-@endsection
+@section('subheader', 'Selamat datang kembali, ' . Auth::user()->name)
 
 @section('content')
     <!-- Summary Cards -->
-    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
         <!-- Saldo Kas -->
-        <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
-            <div class="flex items-center justify-between">
+        <div class="bg-white p-6 relative overflow-hidden group transition-all duration-300 hover:-translate-y-1 hover:shadow-lg">
+            <div class="absolute right-0 top-0 h-32 w-32 bg-indigo-50 rounded-full -mr-16 -mt-16 transition-all group-hover:bg-indigo-100"></div>
+            <div class="relative z-10">
+                <div class="flex items-center justify-between mb-4">
+                    <div class="w-12 h-12 bg-indigo-50 rounded-2xl flex items-center justify-center text-indigo-600 group-hover:scale-110 transition-transform">
+                        <i class="fas fa-wallet text-2xl"></i>
+                    </div>
+                </div>
                 <div>
                     <p class="text-sm font-medium text-gray-500">Saldo Kas RT</p>
-                    <p class="text-2xl font-bold text-gray-900 mt-1">Rp {{ number_format($saldoKas, 0, ',', '.') }}</p>
-                </div>
-                <div class="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center">
-                    <i class="fas fa-wallet text-blue-600 text-xl"></i>
+                    <h3 class="text-2xl font-bold text-gray-900 mt-1">Rp {{ number_format($saldoKas, 0, ',', '.') }}</h3>
                 </div>
             </div>
         </div>
 
         <!-- Total Warga -->
-        <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
-            <div class="flex items-center justify-between">
+        <div class="bg-white p-6 relative overflow-hidden group transition-all duration-300 hover:-translate-y-1 hover:shadow-lg">
+            <div class="absolute right-0 top-0 h-32 w-32 bg-emerald-50 rounded-full -mr-16 -mt-16 transition-all group-hover:bg-emerald-100"></div>
+            <div class="relative z-10">
+                <div class="flex items-center justify-between mb-4">
+                    <div class="w-12 h-12 bg-emerald-50 rounded-2xl flex items-center justify-center text-emerald-600 group-hover:scale-110 transition-transform">
+                        <i class="fas fa-users text-2xl"></i>
+                    </div>
+                </div>
                 <div>
                     <p class="text-sm font-medium text-gray-500">Total Warga</p>
-                    <p class="text-2xl font-bold text-gray-900 mt-1">{{ number_format($totalWarga, 0, ',', '.') }}</p>
-                </div>
-                <div class="w-12 h-12 bg-green-100 rounded-lg flex items-center justify-center">
-                    <i class="fas fa-users text-green-600 text-xl"></i>
+                    <h3 class="text-2xl font-bold text-gray-900 mt-1">{{ number_format($totalWarga, 0, ',', '.') }}</h3>
                 </div>
             </div>
         </div>
 
         <!-- Total KK -->
-        <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
-            <div class="flex items-center justify-between">
+        <div class="bg-white p-6 relative overflow-hidden group transition-all duration-300 hover:-translate-y-1 hover:shadow-lg">
+            <div class="absolute right-0 top-0 h-32 w-32 bg-violet-50 rounded-full -mr-16 -mt-16 transition-all group-hover:bg-violet-100"></div>
+            <div class="relative z-10">
+                <div class="flex items-center justify-between mb-4">
+                    <div class="w-12 h-12 bg-violet-50 rounded-2xl flex items-center justify-center text-violet-600 group-hover:scale-110 transition-transform">
+                         <i class="fas fa-home text-2xl"></i>
+                    </div>
+                </div>
                 <div>
                     <p class="text-sm font-medium text-gray-500">Jumlah KK</p>
-                    <p class="text-2xl font-bold text-gray-900 mt-1">{{ number_format($totalKK, 0, ',', '.') }}</p>
-                </div>
-                <div class="w-12 h-12 bg-purple-100 rounded-lg flex items-center justify-center">
-                    <i class="fas fa-home text-purple-600 text-xl"></i>
+                    <h3 class="text-2xl font-bold text-gray-900 mt-1">{{ number_format($totalKK, 0, ',', '.') }}</h3>
                 </div>
             </div>
         </div>
 
         <!-- Tunggakan -->
-        <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
-            <div class="flex items-center justify-between">
+        <div class="bg-white p-6 relative overflow-hidden group transition-all duration-300 hover:-translate-y-1 hover:shadow-lg">
+            <div class="absolute right-0 top-0 h-32 w-32 bg-orange-50 rounded-full -mr-16 -mt-16 transition-all group-hover:bg-orange-100"></div>
+            <div class="relative z-10">
+                <div class="flex items-center justify-between mb-4">
+                    <div class="w-12 h-12 bg-orange-50 rounded-2xl flex items-center justify-center text-orange-600 group-hover:scale-110 transition-transform">
+                        <i class="fas fa-exclamation-triangle text-2xl relative bottom-0.5"></i>
+                    </div>
+                    @if($tunggakan > 0)
+                        <span class="px-2.5 py-0.5 rounded-full text-xs font-medium bg-orange-100 text-orange-700">Perhatian</span>
+                    @endif
+                </div>
                 <div>
                     <p class="text-sm font-medium text-gray-500">Tunggakan</p>
-                    <p class="text-2xl font-bold text-red-600 mt-1">{{ $tunggakan }} KK</p>
-                </div>
-                <div class="w-12 h-12 bg-red-100 rounded-lg flex items-center justify-center">
-                    <i class="fas fa-exclamation-triangle text-red-600 text-xl"></i>
+                    <h3 class="text-2xl font-bold text-gray-900 mt-1">{{ $tunggakan }} KK</h3>
                 </div>
             </div>
         </div>
     </div>
 
     <!-- Demographic Cards -->
-    <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
-        <div class="bg-gradient-to-br from-pink-500 to-rose-500 rounded-xl p-4 text-white">
-            <div class="flex items-center space-x-3">
-                <i class="fas fa-baby text-2xl opacity-80"></i>
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-6 mb-8">
+        <div class="bg-gradient-to-br from-pink-500 to-rose-500 rounded-2xl p-5 text-white shadow-lg shadow-pink-200 transaction-transform hover:-translate-y-1">
+            <div class="flex items-center gap-4">
+                <div class="p-3 bg-white/20 rounded-xl backdrop-blur-sm">
+                    <i class="fas fa-baby text-2xl"></i>
+                </div>
                 <div>
-                    <p class="text-sm opacity-80">Balita</p>
-                    <p class="text-xl font-bold">{{ $balita }}</p>
+                    <p class="text-xs font-medium opacity-90 mb-1">Balita</p>
+                    <p class="text-2xl font-bold">{{ $balita }}</p>
                 </div>
             </div>
         </div>
-        <div class="bg-gradient-to-br from-purple-500 to-indigo-500 rounded-xl p-4 text-white">
-            <div class="flex items-center space-x-3">
-                <i class="fas fa-person-pregnant text-2xl opacity-80"></i>
+        <div class="bg-gradient-to-br from-violet-500 to-purple-500 rounded-2xl p-5 text-white shadow-lg shadow-violet-200 transaction-transform hover:-translate-y-1">
+            <div class="flex items-center gap-4">
+                <div class="p-3 bg-white/20 rounded-xl backdrop-blur-sm">
+                    <i class="fas fa-person-pregnant text-2xl"></i>
+                </div>
                 <div>
-                    <p class="text-sm opacity-80">Ibu Hamil</p>
-                    <p class="text-xl font-bold">{{ $ibuHamil }}</p>
+                    <p class="text-xs font-medium opacity-90 mb-1">Ibu Hamil</p>
+                    <p class="text-2xl font-bold">{{ $ibuHamil }}</p>
                 </div>
             </div>
         </div>
-        <div class="bg-gradient-to-br from-amber-500 to-orange-500 rounded-xl p-4 text-white">
-            <div class="flex items-center space-x-3">
-                <i class="fas fa-person-cane text-2xl opacity-80"></i>
+        <div class="bg-gradient-to-br from-amber-500 to-orange-500 rounded-2xl p-5 text-white shadow-lg shadow-orange-200 transaction-transform hover:-translate-y-1">
+            <div class="flex items-center gap-4">
+                <div class="p-3 bg-white/20 rounded-xl backdrop-blur-sm">
+                    <i class="fas fa-person-cane text-2xl"></i>
+                </div>
                 <div>
-                    <p class="text-sm opacity-80">Lansia</p>
-                    <p class="text-xl font-bold">{{ $lansia }}</p>
+                    <p class="text-xs font-medium opacity-90 mb-1">Lansia</p>
+                    <p class="text-2xl font-bold">{{ $lansia }}</p>
                 </div>
             </div>
         </div>
-        <div class="bg-gradient-to-br from-teal-500 to-cyan-500 rounded-xl p-4 text-white">
-            <div class="flex items-center space-x-3">
-                <i class="fas fa-wheelchair text-2xl opacity-80"></i>
+        <div class="bg-gradient-to-br from-cyan-500 to-blue-500 rounded-2xl p-5 text-white shadow-lg shadow-cyan-200 transaction-transform hover:-translate-y-1">
+            <div class="flex items-center gap-4">
+                <div class="p-3 bg-white/20 rounded-xl backdrop-blur-sm">
+                   <i class="fas fa-wheelchair text-2xl"></i>
+                </div>
                 <div>
-                    <p class="text-sm opacity-80">Disabilitas</p>
-                    <p class="text-xl font-bold">{{ $disabilitas }}</p>
+                    <p class="text-xs font-medium opacity-90 mb-1">Disabilitas</p>
+                    <p class="text-2xl font-bold">{{ $disabilitas }}</p>
                 </div>
             </div>
         </div>
     </div>
 
     <!-- Main Content Grid -->
-    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
         <!-- Warga Menunggak -->
-        <div class="lg:col-span-2 bg-white rounded-xl shadow-sm border border-gray-200">
-            <div class="p-4 border-b border-gray-200">
-                <h3 class="text-lg font-semibold text-gray-900">
-                    <i class="fas fa-exclamation-circle text-red-500 mr-2"></i>
+        <div class="lg:col-span-2 bg-white p-6 h-full">
+            <div class="flex items-center justify-between mb-6">
+                <h3 class="text-lg font-bold text-gray-900 flex items-center gap-2">
+                    <i class="fas fa-exclamation-circle text-red-500"></i>
                     Warga Menunggak Iuran
                 </h3>
             </div>
-            <div class="p-4">
-                @if($wargaMenunggak->count() > 0)
-                    <div class="space-y-3">
-                        @foreach($wargaMenunggak as $kk)
-                            <div class="flex items-center justify-between p-3 bg-red-50 rounded-lg">
-                                <div class="flex items-center space-x-3">
-                                    <div class="w-10 h-10 bg-red-100 rounded-full flex items-center justify-center">
-                                        <i class="fas fa-user text-red-600"></i>
-                                    </div>
-                                    <div>
-                                        <p class="font-medium text-gray-900">{{ $kk->kepalaKeluarga->nama ?? 'N/A' }}</p>
-                                        <p class="text-sm text-gray-500">{{ $kk->no_kk }}</p>
-                                    </div>
+
+            @if($wargaMenunggak->count() > 0)
+                <div class="space-y-4">
+                    @foreach($wargaMenunggak as $kk)
+                        <div class="flex items-center justify-between p-4 bg-gray-50 rounded-2xl hover:bg-red-50/50 transition-colors border border-gray-100">
+                            <div class="flex items-center gap-4">
+                                <div class="w-10 h-10 bg-white rounded-full flex items-center justify-center shadow-sm border border-gray-100">
+                                    <span class="text-sm font-bold text-gray-700">{{ substr($kk->kepalaKeluarga->nama ?? '?', 0, 1) }}</span>
                                 </div>
-                                <a href="{{ route('iuran.index', ['kk' => $kk->id]) }}" class="text-sm text-blue-600 hover:underline">
-                                    Lihat Detail
-                                </a>
+                                <div>
+                                    <p class="font-bold text-gray-900">{{ $kk->kepalaKeluarga->nama ?? 'N/A' }}</p>
+                                    <p class="text-xs text-gray-500 font-medium">No KK: {{ $kk->no_kk }}</p>
+                                </div>
                             </div>
-                        @endforeach
+                            <a href="{{ route('iuran.index', ['kk' => $kk->id]) }}" class="px-4 py-2 bg-white border border-gray-200 text-gray-700 text-sm font-medium rounded-xl hover:bg-gray-50 transition-all shadow-sm">
+                                Detail
+                            </a>
+                        </div>
+                    @endforeach
+                </div>
+            @else
+                <div class="text-center py-12">
+                    <div class="w-16 h-16 bg-green-50 rounded-full flex items-center justify-center mx-auto mb-4">
+                        <i class="fas fa-check-circle text-3xl text-green-500"></i>
                     </div>
-                @else
-                    <div class="text-center py-8 text-gray-500">
-                        <i class="fas fa-check-circle text-4xl text-green-500 mb-2"></i>
-                        <p>Semua warga sudah lunas!</p>
-                    </div>
-                @endif
-            </div>
+                    <p class="text-gray-900 font-medium">Luar biasa!</p>
+                    <p class="text-sm text-gray-500 mt-1">Semua warga sudah lunas iuran bulan ini</p>
+                </div>
+            @endif
         </div>
 
         <!-- Aktivitas Terbaru -->
-        <div class="bg-white rounded-xl shadow-sm border border-gray-200">
-            <div class="p-4 border-b border-gray-200">
-                <h3 class="text-lg font-semibold text-gray-900">
-                    <i class="fas fa-clock text-blue-500 mr-2"></i>
+        <div class="bg-white p-6 h-full">
+            <div class="flex items-center justify-between mb-6">
+                <h3 class="text-lg font-bold text-gray-900 flex items-center gap-2">
+                    <i class="fas fa-clock text-blue-500"></i>
                     Aktivitas Terbaru
                 </h3>
             </div>
-            <div class="p-4">
-                @if($aktivitas->count() > 0)
-                    <div class="space-y-3">
-                        @foreach($aktivitas as $item)
-                            <div class="flex items-start space-x-3">
-                                <div class="w-8 h-8 rounded-full flex items-center justify-center {{ $item['color'] === 'green' ? 'bg-green-100' : 'bg-red-100' }}">
-                                    <i class="fas {{ $item['icon'] }} text-sm {{ $item['color'] === 'green' ? 'text-green-600' : 'text-red-600' }}"></i>
-                                </div>
-                                <div class="flex-1">
-                                    <p class="text-sm text-gray-900">{{ $item['message'] }}</p>
-                                    <p class="text-xs text-gray-500">{{ \Carbon\Carbon::parse($item['date'])->diffForHumans() }}</p>
-                                </div>
+
+            @if($aktivitas->count() > 0)
+                <div class="relative pl-4 border-l-2 border-gray-100 space-y-8">
+                    @foreach($aktivitas as $item)
+                        <div class="relative">
+                            <div class="absolute -left-[21px] top-1 w-3.5 h-3.5 rounded-full border-2 border-white {{ $item['color'] === 'green' ? 'bg-emerald-500 shadow-emerald-200 shadow-md' : 'bg-rose-500 shadow-rose-200 shadow-md' }}"></div>
+                            <div>
+                                <p class="text-xs text-gray-400 font-medium mb-0.5">{{ \Carbon\Carbon::parse($item['date'])->diffForHumans() }}</p>
+                                <p class="text-sm text-gray-800 font-medium leading-relaxed">{{ $item['message'] }}</p>
                             </div>
-                        @endforeach
-                    </div>
-                @else
-                    <div class="text-center py-8 text-gray-500">
-                        <i class="fas fa-inbox text-3xl mb-2"></i>
-                        <p>Belum ada aktivitas</p>
-                    </div>
-                @endif
-            </div>
+                        </div>
+                    @endforeach
+                </div>
+            @else
+                <div class="text-center py-12 text-gray-500">
+                    <i class="fas fa-inbox text-4xl mb-3 opacity-30"></i>
+                    <p class="text-sm">Belum ada aktivitas tercatat</p>
+                </div>
+            @endif
         </div>
     </div>
 
     <!-- Quick Actions (Mobile Friendly) -->
-    <div class="mt-6 bg-white rounded-xl shadow-sm border border-gray-200 p-4 lg:hidden">
-        <h3 class="text-lg font-semibold text-gray-900 mb-4">Menu Cepat</h3>
-        <div class="grid grid-cols-3 gap-3">
+    <div class="mt-8 bg-white p-6 lg:hidden">
+        <h3 class="text-lg font-bold text-gray-900 mb-4">Menu Cepat</h3>
+        <div class="grid grid-cols-2 gap-4">
             @if(Auth::user()->canManageWarga())
-            <a href="{{ route('warga.create') }}" class="flex flex-col items-center p-3 bg-blue-50 rounded-lg hover:bg-blue-100 transition">
-                <i class="fas fa-user-plus text-blue-600 text-xl mb-1"></i>
-                <span class="text-xs text-center text-gray-700">Tambah Warga</span>
+            <a href="{{ route('warga.create') }}" class="flex flex-col items-center justify-center p-4 bg-blue-50/50 border border-blue-100 rounded-2xl hover:bg-blue-50 transition active:scale-95">
+                <i class="fas fa-user-plus text-2xl text-blue-600 mb-2"></i>
+                <span class="text-xs font-semibold text-blue-700">Tambah Warga</span>
             </a>
             @endif
             @if(Auth::user()->canManageKeuangan())
-            <a href="{{ route('iuran.create') }}" class="flex flex-col items-center p-3 bg-green-50 rounded-lg hover:bg-green-100 transition">
-                <i class="fas fa-money-bill text-green-600 text-xl mb-1"></i>
-                <span class="text-xs text-center text-gray-700">Input Iuran</span>
-            </a>
-            @endif
-            @if(Auth::user()->canManageSurat())
-            <a href="{{ route('surat.create') }}" class="flex flex-col items-center p-3 bg-purple-50 rounded-lg hover:bg-purple-100 transition">
-                <i class="fas fa-file-alt text-purple-600 text-xl mb-1"></i>
-                <span class="text-xs text-center text-gray-700">Buat Surat</span>
+            <a href="{{ route('iuran.create') }}" class="flex flex-col items-center justify-center p-4 bg-emerald-50/50 border border-emerald-100 rounded-2xl hover:bg-emerald-50 transition active:scale-95">
+                <i class="fas fa-file-invoice-dollar text-2xl text-emerald-600 mb-2"></i>
+                <span class="text-xs font-semibold text-emerald-700">Input Iuran</span>
             </a>
             @endif
         </div>

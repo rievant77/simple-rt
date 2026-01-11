@@ -66,7 +66,9 @@ class SuratController extends Controller
             'subjek' => 'required_if:tipe,publik|nullable|string|max:255',
             'tempat_acara' => 'nullable|string|max:255',
             'waktu_acara' => 'nullable|date',
+            'keperluan' => 'required|string',
             'keterangan' => 'nullable|string',
+            'tanggal_surat' => 'nullable|date',
         ]);
 
         // Get global settings
@@ -114,7 +116,7 @@ class SuratController extends Controller
             'keperluan' => $validated['keperluan'],
             'isi_surat' => $validated['keterangan'] ?? null, // Additional notes
             'status' => 'menunggu_approval',
-            'tanggal_surat' => now(),
+            'tanggal_surat' => $validated['tanggal_surat'] ?? now(),
         ]);
 
         return redirect()->route('surat.show', $surat)->with('success', 'Surat berhasil dibuat.');
@@ -138,8 +140,13 @@ class SuratController extends Controller
     {
         $validated = $request->validate([
             'keperluan' => 'required|string',
+            'tanggal_surat' => 'nullable|date',
             'keterangan' => 'nullable|string',
         ]);
+
+        if (empty($validated['tanggal_surat'])) {
+            unset($validated['tanggal_surat']);
+        }
 
         $surat->update($validated);
 
@@ -168,6 +175,15 @@ class SuratController extends Controller
     {
         $surat->update(['status' => 'approved']);
         return back()->with('success', 'Surat telah disetujui.');
+    }
+
+    public function print(Surat $surat)
+    {
+        $settings = \App\Models\Setting::getSuratSettings();
+        $generalSettings = \App\Models\Setting::getGroup('general');
+        $settings = array_merge($generalSettings, $settings);
+
+        return view('admin.surat.print_view', compact('surat', 'settings'));
     }
 
     // Helper function for Roman Numerals

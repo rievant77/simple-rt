@@ -70,6 +70,10 @@ class IuranController extends Controller
 
     public function store(Request $request)
     {
+        $request->merge([
+            'nominal' => $this->normalizeCurrency($request->nominal),
+        ]);
+
         $validated = $request->validate([
             'kartu_keluarga_id' => 'required|exists:kartu_keluarga,id',
             'jenis_iuran_id' => 'required|exists:jenis_iuran,id',
@@ -122,6 +126,10 @@ class IuranController extends Controller
 
     public function update(Request $request, Iuran $iuran)
     {
+        $request->merge([
+            'nominal' => $this->normalizeCurrency($request->nominal),
+        ]);
+
         $validated = $request->validate([
             'nominal' => 'required|numeric|min:0',
             'status' => 'required|in:lunas,belum_bayar',

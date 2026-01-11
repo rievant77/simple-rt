@@ -25,6 +25,10 @@ class KasKegiatanController extends Controller
 
     public function store(Request $request)
     {
+        $request->merge([
+            'saldo_awal' => $this->normalizeCurrency($request->saldo_awal),
+        ]);
+
         $validated = $request->validate([
             'nama' => 'required|string|max:255',
             'deskripsi' => 'nullable|string',
@@ -79,6 +83,10 @@ class KasKegiatanController extends Controller
     // Custom Transaction Methods
     public function storeTransaksi(Request $request, KasKegiatan $kasKegiatan)
     {
+        $request->merge([
+            'nominal' => $this->normalizeCurrency($request->nominal),
+        ]);
+
         $validated = $request->validate([
             'jenis' => 'required|in:masuk,keluar',
             'nominal' => 'required|numeric|min:0',

@@ -36,6 +36,10 @@ class BantuanController extends Controller
 
     public function store(Request $request)
     {
+        $request->merge([
+            'nominal' => $this->normalizeCurrency($request->nominal),
+        ]);
+
         $validated = $request->validate([
             'warga_id' => 'required|exists:warga,id',
             // Validation now checks against jenis_bantuan table string name
@@ -70,6 +74,10 @@ class BantuanController extends Controller
 
     public function update(Request $request, Bantuan $bantuan)
     {
+        $request->merge([
+            'nominal' => $this->normalizeCurrency($request->nominal),
+        ]);
+
         $validated = $request->validate([
             'jenis' => 'required|exists:jenis_bantuan,nama',
             'nominal' => 'nullable|numeric|min:0',

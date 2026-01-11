@@ -6,6 +6,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use App\Models\RolePermission;
 
 class User extends Authenticatable
 {
@@ -70,30 +71,41 @@ class User extends Authenticatable
         return $this->role === 'bendahara';
     }
 
+    protected function hasPermission(string $key): bool
+    {
+        $permission = RolePermission::getForRole($this->role);
+        if ($permission) {
+            return (bool) $permission->{$key};
+        }
+
+        $defaults = RolePermission::defaultForRole($this->role);
+        return (bool) ($defaults[$key] ?? false);
+    }
+
     // Permission Helpers
     public function canManageWarga(): bool
     {
-        return in_array($this->role, ['superuser', 'sekretaris']);
+        return $this->hasPermission('manage_warga');
     }
 
     public function canManageKeuangan(): bool
     {
-        return in_array($this->role, ['superuser', 'bendahara']);
+        return $this->hasPermission('manage_keuangan');
     }
 
     public function canManageSurat(): bool
     {
-        return in_array($this->role, ['superuser', 'sekretaris']);
+        return $this->hasPermission('manage_surat');
     }
 
     public function canApproveSurat(): bool
     {
-        return in_array($this->role, ['superuser', 'ketua_rt']);
+        return $this->hasPermission('approve_surat');
     }
 
     public function canManageUsers(): bool
     {
-        return $this->role === 'superuser';
+        return $this->hasPermission('manage_users');
     }
 
     public function getRoleLabelAttribute(): string

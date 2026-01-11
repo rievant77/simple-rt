@@ -113,9 +113,9 @@
             <div class="bg-white rounded-xl shadow-sm border border-gray-200 h-full flex flex-col">
                 <div class="p-4 border-b border-gray-200 flex justify-between items-center bg-gray-50">
                     <h3 class="font-bold text-gray-900">Preview Surat</h3>
-                    <button onclick="window.print()" class="text-gray-600 hover:text-gray-900 text-sm border border-gray-300 bg-white px-3 py-1 rounded shadow-sm">
-                        <i class="fas fa-print mr-1"></i> Cetak PDF
-                    </button>
+                    <a href="{{ route('surat.print', $surat) }}" target="_blank" class="text-gray-600 hover:text-gray-900 text-sm border border-gray-300 bg-white px-3 py-1 rounded shadow-sm flex items-center gap-2">
+                        <i class="fas fa-print"></i> Cetak PDF
+                    </a>
                 </div>
 
                 <div class="p-8 bg-gray-50 flex-1 overflow-auto">
@@ -130,20 +130,17 @@
                         ];
                         $dim = $dimensions[$paperSize] ?? $dimensions['A4'];
                     @endphp
-                    <div class="letter-preview bg-white shadow-lg mx-auto p-12 text-gray-900 relative"
-                         style="font-family: '{{ $settings['font_type'] ?? 'Times New Roman' }}', serif; width: {{ $dim['w'] }}; min-height: {{ $dim['h'] }};">
+                    <div class="letter-preview bg-white shadow-lg mx-auto text-gray-900 relative"
+                         style="padding: 2cm 2.5cm 2.5cm 2.5cm; font-family: '{{ $settings['font_type'] ?? 'Times New Roman' }}', serif; width: {{ $dim['w'] }}; min-height: {{ $dim['h'] }};">
                         <!-- Kop Surat -->
                         <div class="border-b-4 border-double border-black pb-4 mb-6">
                             <div class="flex items-center justify-center">
                                 @php
-                                    $logo = !empty($settings['logo_surat']) ? $settings['logo_surat'] : ($settings['app_logo_sidebar'] ?? null);
+                                    $logo = $settings['logo_surat'] ?? ($settings['app_logo_sidebar'] ?? null);
                                     $logoUrl = null;
                                     if ($logo) {
-                                        if (str_contains($logo, 'settings/')) {
-                                            $logoUrl = Storage::url($logo);
-                                        } else {
-                                            $logoUrl = asset('uploads/' . $logo);
-                                        }
+                                        // Logo stored in public/uploads/
+                                        $logoUrl = asset('uploads/' . $logo);
                                     }
                                 @endphp
                                 @if($logoUrl)
@@ -153,8 +150,8 @@
                                 </div>
                                 @endif
                                 <div class="text-center flex-1">
-                                    <h2 class="text-xl font-bold uppercase tracking-wide">RUKUN TETANGGA {{ str_replace('RT ', '', $settings['nama_rt'] ?? 'RT 05') }} RUKUN WARGA {{ str_replace('RW ', '', $settings['nama_rw'] ?? 'RW 02') }}</h2>
-                                    <h3 class="text-lg font-bold uppercase">{{ strtoupper($settings['nama_kelurahan'] ?? 'KELURAHAN CONTOH') }} {{ strtoupper($settings['nama_kecamatan'] ?? 'KECAMATAN SAMPEL') }}</h3>
+                                    <h2 class="text-xl font-bold uppercase tracking-wide whitespace-nowrap">RUKUN TETANGGA {{ str_replace('RT ', '', $settings['nama_rt'] ?? 'RT 05') }} RUKUN WARGA {{ str_replace('RW ', '', $settings['nama_rw'] ?? 'RW 02') }}</h2>
+                                    <h3 class="text-lg font-bold uppercase whitespace-nowrap">{{ strtoupper($settings['nama_kelurahan'] ?? 'KELURAHAN CONTOH') }} {{ strtoupper($settings['nama_kecamatan'] ?? 'KECAMATAN SAMPEL') }}</h3>
                                     <p class="text-sm">Sekretariat: {{ $settings['alamat_sekretariat'] ?? 'Jl. Mawar No. 12, Kota Contoh' }}</p>
                                 </div>
                                 @if(!empty($settings['logo_surat']))
@@ -272,46 +269,4 @@
         </div>
     </div>
 
-    <style>
-        @media print {
-            /* Hide everything except the letter */
-            body * {
-                visibility: hidden;
-            }
-
-            /* Show the letter container and ALL its children */
-            .letter-preview,
-            .letter-preview * {
-                visibility: visible !important;
-            }
-
-            .letter-preview {
-                position: absolute;
-                left: 0;
-                top: 0;
-                width: 100%;
-                margin: 0;
-                padding: 2cm;
-                box-shadow: none !important;
-                background: white !important;
-            }
-
-            /* Ensure images print */
-            .letter-preview img {
-                max-width: 100%;
-                print-color-adjust: exact;
-                -webkit-print-color-adjust: exact;
-            }
-
-            /* Hide navigation, sidebar */
-            aside, nav, header, .no-print {
-                display: none !important;
-            }
-        }
-
-        /* Add letter-preview class identifier */
-        .max-w-\[210mm\] {
-            /* Just for reference */
-        }
-    </style>
 @endsection

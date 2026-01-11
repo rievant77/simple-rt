@@ -20,6 +20,10 @@ class JenisIuranController extends Controller
 
     public function store(Request $request)
     {
+        $request->merge([
+            'nominal' => $this->normalizeCurrency($request->nominal),
+        ]);
+
         $validated = $request->validate([
             'nama' => 'required|string|max:255',
             'nominal' => 'required|numeric|min:0',
@@ -43,6 +47,10 @@ class JenisIuranController extends Controller
 
     public function update(Request $request, JenisIuran $jenisIuran)
     {
+        $request->merge([
+            'nominal' => $this->normalizeCurrency($request->nominal),
+        ]);
+
         $validated = $request->validate([
             'nama' => 'required|string|max:255',
             'nominal' => 'required|numeric|min:0',
