@@ -12,6 +12,7 @@ use App\Http\Controllers\SuratController;
 use App\Http\Controllers\BantuanController;
 use App\Http\Controllers\DptController;
 use App\Http\Controllers\LaporanController;
+use App\Http\Controllers\SensusController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
 
@@ -35,16 +36,23 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('warga-export', [WargaController::class, 'export'])->name('warga.export');
     Route::post('warga-import', [WargaController::class, 'import'])->name('warga.import');
     Route::get('warga-template', [WargaController::class, 'downloadTemplate'])->name('warga.template');
+    Route::post('warga/bulk-destroy', [WargaController::class, 'bulkDestroy'])->name('warga.bulkDestroy');
     Route::resource('kk', KartuKeluargaController::class);
     Route::get('kk-export', [KartuKeluargaController::class, 'export'])->name('kk.export');
     Route::post('kk-import', [KartuKeluargaController::class, 'import'])->name('kk.import');
     Route::get('kk-template', [KartuKeluargaController::class, 'downloadTemplate'])->name('kk.template');
+    Route::post('kk/bulk-destroy', [KartuKeluargaController::class, 'bulkDestroy'])->name('kk.bulkDestroy');
+
+    // Sensus
+    Route::resource('sensus', SensusController::class);
 
     // Keuangan
     Route::resource('iuran', IuranController::class);
     Route::get('iuran-export', [IuranController::class, 'export'])->name('iuran.export');
+    Route::post('iuran/bulk-destroy', [IuranController::class, 'bulkDestroy'])->name('iuran.bulkDestroy');
     Route::resource('pengeluaran', PengeluaranController::class);
     Route::get('pengeluaran-export', [PengeluaranController::class, 'export'])->name('pengeluaran.export');
+    Route::post('pengeluaran/bulk-destroy', [PengeluaranController::class, 'bulkDestroy'])->name('pengeluaran.bulkDestroy');
     Route::get('/kas', [KasController::class, 'index'])->name('kas.index');
 
     // Kas Kegiatan & Transaksi
@@ -55,6 +63,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     // Surat
     Route::resource('surat', SuratController::class);
     Route::post('/surat/{surat}/approve', [SuratController::class, 'approve'])->name('surat.approve');
+    Route::post('surat/bulk-destroy', [SuratController::class, 'bulkDestroy'])->name('surat.bulkDestroy');
 
     // Bantuan
     Route::resource('bantuan', BantuanController::class);

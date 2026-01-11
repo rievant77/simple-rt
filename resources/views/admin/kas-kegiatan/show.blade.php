@@ -1,7 +1,7 @@
 @extends('layouts.admin')
 
 @section('title', 'Detail Kegiatan')
-@section('header', $kasKegiatan->nama_kegiatan)
+@section('header', $kasKegiatan->nama)
 @section('subheader', 'Detail keuangan kegiatan')
 
 @section('breadcrumb')

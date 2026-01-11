@@ -47,7 +47,7 @@ class KasController extends Controller
             ->map(function ($item) {
                 return [
                     'tanggal' => $item->tanggal_bayar,
-                    'keterangan' => 'Iuran ' . $item->jenisIuran->nama . ' - ' . ($item->kartuKeluarga->kepalaKeluarga->nama ?? $item->kartuKeluarga->no_kk),
+                    'keterangan' => 'Iuran ' . ($item->jenisIuran->nama ?? '-') . ' - ' . ($item->kartuKeluarga?->kepalaKeluarga?->nama ?? $item->kartuKeluarga?->no_kk ?? 'Warga/KK Terhapus'),
                     'masuk' => $item->nominal,
                     'keluar' => 0,
                     'type' => 'masuk',

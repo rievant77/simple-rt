@@ -11,6 +11,52 @@
 @endsection
 
 @section('content')
+<div x-data="{
+    selectedIds: [],
+    allIds: @json($iuran->pluck('id')),
+    get allSelected() { return this.allIds.length > 0 && this.selectedIds.length === this.allIds.length },
+    toggleAll() {
+        if (this.allSelected) {
+            this.selectedIds = [];
+        } else {
+            this.selectedIds = [...this.allIds];
+        }
+    },
+    toggleItem(id) {
+        if (this.selectedIds.includes(id)) {
+            this.selectedIds = this.selectedIds.filter(i => i !== id);
+        } else {
+            this.selectedIds.push(id);
+        }
+    },
+    async bulkDelete() {
+        if (this.selectedIds.length === 0) return;
+        const result = await Swal.fire({
+            title: 'Hapus ' + this.selectedIds.length + ' Data Iuran?',
+            text: 'Data yang dipilih akan dihapus permanen.',
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonColor: '#d33',
+            cancelButtonColor: '#3085d6',
+            confirmButtonText: 'Ya, Hapus!',
+            cancelButtonText: 'Batal'
+        });
+        if (result.isConfirmed) {
+            const response = await fetch('{{ route('iuran.bulkDestroy') }}', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                },
+                body: JSON.stringify({ ids: this.selectedIds })
+            });
+            const data = await response.json();
+            if (data.success) {
+                Swal.fire('Berhasil!', data.message, 'success').then(() => location.reload());
+            }
+        }
+    }
+}">
     <!-- Summary Cards -->
     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
         <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-4">
@@ -96,6 +142,12 @@
             <table class="w-full text-left border-collapse">
                 <thead class="bg-gray-50">
                     <tr>
+                        @if(Auth::user()->canManageKeuangan())
+                        <th class="px-4 py-3 w-10">
+                            <input type="checkbox" @click="toggleAll()" :checked="allSelected"
+                                   class="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500">
+                        </th>
+                        @endif
                         <x-th-sort sort="tanggal_bayar" label="Tanggal" />
                         <th class="px-4 py-3 text-xs font-semibold text-gray-500 uppercase">Warga / KK</th>
                         <th class="px-4 py-3 text-xs font-semibold text-gray-500 uppercase">Jenis Iuran</th>
@@ -106,7 +158,14 @@
                 </thead>
                 <tbody class="divide-y divide-gray-100">
                     @forelse($iuran as $item)
-                    <tr class="hover:bg-gray-50 transition">
+                    <tr class="hover:bg-gray-50 transition" :class="{ 'bg-blue-50': selectedIds.includes({{ $item->id }}) }">
+                        @if(Auth::user()->canManageKeuangan())
+                        <td class="px-4 py-3">
+                            <input type="checkbox" :checked="selectedIds.includes({{ $item->id }})"
+                                   @click="toggleItem({{ $item->id }})"
+                                   class="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500">
+                        </td>
+                        @endif
                         <td class="px-4 py-3 text-sm text-gray-600">
                             {{ $item->tanggal_bayar ? $item->tanggal_bayar->format('d/m/Y') : '-' }}
                             @if($item->minggu > 0)
@@ -121,13 +180,13 @@
                             <div class="flex flex-col">
                                 <div class="font-bold text-gray-900 text-sm">
                                     <i class="fas fa-user-tie mr-1 text-gray-400"></i>
-                                    {{ $item->kartuKeluarga->kepalaKeluarga->nama ?? 'Kepala Keluarga Tidak Ada' }}
+                                    {{ $item->kartuKeluarga?->kepalaKeluarga?->nama ?? 'Warga/KK Terhapus' }}
                                 </div>
                                 <div class="text-xs text-gray-500 mt-0.5">
-                                    No. KK: <span class="font-mono">{{ $item->kartuKeluarga->no_kk }}</span>
+                                    No. KK: <span class="font-mono">{{ $item->kartuKeluarga?->no_kk ?? '-' }}</span>
                                 </div>
                                 <div class="text-xs text-gray-400 mt-0.5">
-                                    RT {{ $item->kartuKeluarga->rt }} / RW {{ $item->kartuKeluarga->rw }}
+                                    RT {{ $item->kartuKeluarga?->rt ?? '-' }} / RW {{ $item->kartuKeluarga?->rw ?? '-' }}
                                 </div>
                             </div>
                         </td>
@@ -183,4 +242,23 @@
             {{ $iuran->links() }}
         </div>
     </div>
+
+    <!-- Floating Bulk Action Bar -->
+    @if(Auth::user()->canManageKeuangan())
+    <div x-show="selectedIds.length > 0" x-transition
+         class="fixed bottom-6 left-1/2 transform -translate-x-1/2 z-50">
+        <div class="bg-gray-900 text-white px-6 py-3 rounded-xl shadow-2xl flex items-center space-x-4">
+            <span class="text-sm">
+                <span x-text="selectedIds.length" class="font-bold"></span> item dipilih
+            </span>
+            <button @click="bulkDelete()" class="px-4 py-2 bg-red-600 text-white text-sm font-medium rounded-lg hover:bg-red-700 transition">
+                <i class="fas fa-trash mr-2"></i> Hapus
+            </button>
+            <button @click="selectedIds = []" class="p-2 text-gray-400 hover:text-white transition">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+    </div>
+    @endif
+</div>
 @endsection

@@ -97,6 +97,18 @@ class KartuKeluargaController extends Controller
         return redirect()->route('kk.index')->with('success', 'Kartu Keluarga berhasil dihapus.');
     }
 
+    public function bulkDestroy(Request $request)
+    {
+        $validated = $request->validate([
+            'ids' => 'required|array',
+            'ids.*' => 'exists:kartu_keluarga,id',
+        ]);
+
+        KartuKeluarga::whereIn('id', $validated['ids'])->delete();
+
+        return response()->json(['success' => true, 'message' => count($validated['ids']) . ' data KK berhasil dihapus.']);
+    }
+
     public function export()
     {
         return \Maatwebsite\Excel\Facades\Excel::download(

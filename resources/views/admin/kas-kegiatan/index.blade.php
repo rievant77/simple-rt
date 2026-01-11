@@ -30,7 +30,7 @@
         <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden hover:shadow-md transition flex flex-col h-full">
             <div class="p-5 border-b border-gray-100 flex-1">
                 <div class="flex justify-between items-start mb-2">
-                    <h3 class="text-lg font-bold text-gray-900 line-clamp-2">{{ $k->nama_kegiatan }}</h3>
+                    <h3 class="text-lg font-bold text-gray-900 line-clamp-2">{{ $k->nama }}</h3>
                     <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium {{ $k->status == 'aktif' ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800' }}">
                         {{ ucfirst($k->status) }}
                     </span>

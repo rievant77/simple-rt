@@ -11,6 +11,52 @@
 @endsection
 
 @section('content')
+<div x-data="{
+    selectedIds: [],
+    allIds: @json($surat->pluck('id')),
+    get allSelected() { return this.allIds.length > 0 && this.selectedIds.length === this.allIds.length },
+    toggleAll() {
+        if (this.allSelected) {
+            this.selectedIds = [];
+        } else {
+            this.selectedIds = [...this.allIds];
+        }
+    },
+    toggleItem(id) {
+        if (this.selectedIds.includes(id)) {
+            this.selectedIds = this.selectedIds.filter(i => i !== id);
+        } else {
+            this.selectedIds.push(id);
+        }
+    },
+    async bulkDelete() {
+        if (this.selectedIds.length === 0) return;
+        const result = await Swal.fire({
+            title: 'Hapus ' + this.selectedIds.length + ' Surat?',
+            text: 'Data yang dipilih akan dihapus permanen.',
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonColor: '#d33',
+            cancelButtonColor: '#3085d6',
+            confirmButtonText: 'Ya, Hapus!',
+            cancelButtonText: 'Batal'
+        });
+        if (result.isConfirmed) {
+            const response = await fetch('{{ route('surat.bulkDestroy') }}', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                },
+                body: JSON.stringify({ ids: this.selectedIds })
+            });
+            const data = await response.json();
+            if (data.success) {
+                Swal.fire('Berhasil!', data.message, 'success').then(() => location.reload());
+            }
+        }
+    }
+}">
     <div class="flex flex-col md:flex-row md:items-center md:justify-between mb-6 gap-4">
         <form method="GET" class="flex-1 max-w-md">
             <div class="relative">
@@ -58,6 +104,12 @@
             <table class="w-full text-left border-collapse">
                 <thead class="bg-gray-50 border-b border-gray-100">
                     <tr>
+                        @if(Auth::user()->canManageSurat())
+                        <th class="px-4 py-3 w-10">
+                            <input type="checkbox" @click="toggleAll()" :checked="allSelected"
+                                   class="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500">
+                        </th>
+                        @endif
                         <x-th-sort sort="nomor_surat" label="No. Surat" />
                         <x-th-sort sort="created_at" label="Tanggal" />
                         <th class="px-4 py-3 text-xs font-semibold text-gray-500 uppercase">Warga</th>
@@ -68,7 +120,14 @@
                 </thead>
                 <tbody class="divide-y divide-gray-100">
                     @forelse($surat as $s)
-                    <tr class="hover:bg-gray-50 transition">
+                    <tr class="hover:bg-gray-50 transition" :class="{ 'bg-blue-50': selectedIds.includes({{ $s->id }}) }">
+                        @if(Auth::user()->canManageSurat())
+                        <td class="px-4 py-3">
+                            <input type="checkbox" :checked="selectedIds.includes({{ $s->id }})"
+                                   @click="toggleItem({{ $s->id }})"
+                                   class="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500">
+                        </td>
+                        @endif
                         <td class="px-4 py-3 text-sm font-mono text-gray-900 font-medium">
                             {{ $s->nomor_surat }}
                         </td>
@@ -131,8 +190,27 @@
                 </tbody>
             </table>
         </div>
-        <div class="px-4 py-3 border-t border-gray-200">
-            {{ $surat->links() }}
+    <!-- Pagination -->
+    <div class="mt-6">
+        {{ $surat->links() }}
+    </div>
+
+    <!-- Floating Bulk Action Bar -->
+    @if(Auth::user()->canManageSurat())
+    <div x-show="selectedIds.length > 0" x-transition
+         class="fixed bottom-6 left-1/2 transform -translate-x-1/2 z-50">
+        <div class="bg-gray-900 text-white px-6 py-3 rounded-xl shadow-2xl flex items-center space-x-4">
+            <span class="text-sm">
+                <span x-text="selectedIds.length" class="font-bold"></span> item dipilih
+            </span>
+            <button @click="bulkDelete()" class="px-4 py-2 bg-red-600 text-white text-sm font-medium rounded-lg hover:bg-red-700 transition">
+                <i class="fas fa-trash mr-2"></i> Hapus
+            </button>
+            <button @click="selectedIds = []" class="p-2 text-gray-400 hover:text-white transition">
+                <i class="fas fa-times"></i>
+            </button>
         </div>
     </div>
+    @endif
+</div>
 @endsection

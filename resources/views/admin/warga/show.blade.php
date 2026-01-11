@@ -30,44 +30,63 @@
                     @endif
                 </div>
 
-                <div class="grid grid-cols-2 md:grid-cols-3 gap-4">
-                    <div>
-                        <p class="text-sm text-gray-500">NIK</p>
-                        <p class="font-mono font-medium">{{ $warga->nik }}</p>
+                <div class="flex flex-col md:flex-row gap-6">
+                    <!-- Foto Profil -->
+                    <!-- Foto Profil -->
+                    <div class="flex-shrink-0 flex justify-center md:justify-start">
+                        <div class="relative w-32 h-32 md:w-40 md:h-40">
+                            @if($warga->foto)
+                                <img src="{{ asset('uploads/' . $warga->foto) }}"
+                                     alt="{{ $warga->nama }}"
+                                     class="w-full h-full object-cover rounded-xl border-4 border-gray-100 shadow-sm"
+                                     onerror="this.onerror=null; this.src='https://ui-avatars.com/api/?name={{ urlencode($warga->nama) }}&background=random&size=256&bold=true'">
+                            @else
+                                <img src="https://ui-avatars.com/api/?name={{ urlencode($warga->nama) }}&background=random&size=256&bold=true"
+                                     alt="{{ $warga->nama }}"
+                                     class="w-full h-full object-cover rounded-xl border-4 border-gray-100 shadow-sm">
+                            @endif
+                        </div>
                     </div>
-                    <div>
-                        <p class="text-sm text-gray-500">Nama Lengkap</p>
-                        <p class="font-medium">{{ $warga->nama }}</p>
-                    </div>
-                    <div>
-                        <p class="text-sm text-gray-500">Jenis Kelamin</p>
-                        <p class="font-medium">{{ $warga->jenis_kelamin == 'L' ? 'Laki-laki' : 'Perempuan' }}</p>
-                    </div>
-                    <div>
-                        <p class="text-sm text-gray-500">Tempat, Tanggal Lahir</p>
-                        <p class="font-medium">{{ $warga->tempat_lahir }}, {{ $warga->tanggal_lahir->format('d M Y') }}</p>
-                    </div>
-                    <div>
-                        <p class="text-sm text-gray-500">Usia</p>
-                        <p class="font-medium">{{ $warga->usia }} tahun</p>
-                    </div>
-                    <div>
-                        <p class="text-sm text-gray-500">No. HP</p>
-                        <p class="font-medium">{{ $warga->no_hp ?? '-' }}</p>
-                    </div>
-                    <div>
-                        <p class="text-sm text-gray-500">Status Tinggal</p>
-                        <span class="inline-flex items-center px-2 py-1 text-xs font-medium rounded-full {{ $warga->status_tinggal == 'tetap' ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800' }}">
-                            {{ ucfirst($warga->status_tinggal) }}
-                        </span>
-                    </div>
-                    <div>
-                        <p class="text-sm text-gray-500">Status Kawin</p>
-                        <p class="font-medium">{{ ucfirst(str_replace('_', ' ', $warga->status_kawin)) }}</p>
-                    </div>
-                    <div>
-                        <p class="text-sm text-gray-500">No. KK</p>
-                        <p class="font-mono font-medium">{{ $warga->kartuKeluarga->no_kk ?? '-' }}</p>
+
+                    <div class="flex-1 grid grid-cols-2 gap-4">
+                        <div>
+                            <p class="text-sm text-gray-500">NIK</p>
+                            <p class="font-mono font-medium text-lg">{{ $warga->nik }}</p>
+                        </div>
+                        <div>
+                            <p class="text-sm text-gray-500">Nama Lengkap</p>
+                            <p class="font-medium text-lg">{{ $warga->nama }}</p>
+                        </div>
+                        <div>
+                            <p class="text-sm text-gray-500">Jenis Kelamin</p>
+                            <p class="font-medium">{{ $warga->jenis_kelamin == 'L' ? 'Laki-laki' : 'Perempuan' }}</p>
+                        </div>
+                        <div>
+                            <p class="text-sm text-gray-500">Tempat, Tanggal Lahir</p>
+                            <p class="font-medium">{{ $warga->tempat_lahir }}, {{ $warga->tanggal_lahir->format('d M Y') }}</p>
+                        </div>
+                        <div>
+                            <p class="text-sm text-gray-500">Usia</p>
+                            <p class="font-medium">{{ $warga->usia }} tahun</p>
+                        </div>
+                        <div>
+                            <p class="text-sm text-gray-500">No. HP</p>
+                            <p class="font-medium">{{ $warga->no_hp ?? '-' }}</p>
+                        </div>
+                        <div>
+                            <p class="text-sm text-gray-500">Status Tinggal</p>
+                            <span class="inline-flex items-center px-2 py-1 text-xs font-medium rounded-full {{ $warga->status_tinggal == 'tetap' ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800' }}">
+                                {{ ucfirst($warga->status_tinggal) }}
+                            </span>
+                        </div>
+                        <div>
+                            <p class="text-sm text-gray-500">Status Kawin</p>
+                            <p class="font-medium">{{ ucfirst(str_replace('_', ' ', $warga->status_kawin)) }}</p>
+                        </div>
+                        <div class="col-span-2">
+                            <p class="text-sm text-gray-500">No. KK</p>
+                            <p class="font-mono font-medium">{{ $warga->kartuKeluarga->no_kk ?? '-' }}</p>
+                        </div>
                     </div>
                 </div>
             </div>

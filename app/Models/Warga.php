@@ -39,6 +39,7 @@ class Warga extends Model
         'is_janda_duda',
         'kondisi_khusus',
         'foto',
+        'status_kependudukan',
     ];
 
     protected $casts = [

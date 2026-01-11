@@ -123,6 +123,8 @@ class SuratController extends Controller
     public function show(Surat $surat)
     {
         $settings = \App\Models\Setting::getSuratSettings();
+        $generalSettings = \App\Models\Setting::getGroup('general');
+        $settings = array_merge($generalSettings, $settings);
         return view('admin.surat.show', compact('surat', 'settings'));
     }
 
@@ -148,6 +150,18 @@ class SuratController extends Controller
     {
         $surat->delete();
         return redirect()->route('surat.index')->with('success', 'Surat dihapus.');
+    }
+
+    public function bulkDestroy(Request $request)
+    {
+        $validated = $request->validate([
+            'ids' => 'required|array',
+            'ids.*' => 'exists:surat,id',
+        ]);
+
+        Surat::whereIn('id', $validated['ids'])->delete();
+
+        return response()->json(['success' => true, 'message' => count($validated['ids']) . ' surat berhasil dihapus.']);
     }
 
     public function approve(Surat $surat)

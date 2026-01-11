@@ -26,7 +26,7 @@ class KasKegiatanController extends Controller
     public function store(Request $request)
     {
         $validated = $request->validate([
-            'nama_kegiatan' => 'required|string|max:255',
+            'nama' => 'required|string|max:255',
             'deskripsi' => 'nullable|string',
             'tanggal_mulai' => 'required|date',
             'tanggal_selesai' => 'nullable|date|after_or_equal:tanggal_mulai',
@@ -58,7 +58,7 @@ class KasKegiatanController extends Controller
     public function update(Request $request, KasKegiatan $kasKegiatan)
     {
         $validated = $request->validate([
-            'nama_kegiatan' => 'required|string|max:255',
+            'nama' => 'required|string|max:255',
             'deskripsi' => 'nullable|string',
             'tanggal_mulai' => 'required|date',
             'tanggal_selesai' => 'nullable|date|after_or_equal:tanggal_mulai',

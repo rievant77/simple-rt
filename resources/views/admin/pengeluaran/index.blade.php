@@ -11,6 +11,52 @@
 @endsection
 
 @section('content')
+<div x-data="{
+    selectedIds: [],
+    allIds: @json($pengeluaran->pluck('id')),
+    get allSelected() { return this.allIds.length > 0 && this.selectedIds.length === this.allIds.length },
+    toggleAll() {
+        if (this.allSelected) {
+            this.selectedIds = [];
+        } else {
+            this.selectedIds = [...this.allIds];
+        }
+    },
+    toggleItem(id) {
+        if (this.selectedIds.includes(id)) {
+            this.selectedIds = this.selectedIds.filter(i => i !== id);
+        } else {
+            this.selectedIds.push(id);
+        }
+    },
+    async bulkDelete() {
+        if (this.selectedIds.length === 0) return;
+        const result = await Swal.fire({
+            title: 'Hapus ' + this.selectedIds.length + ' Data Pengeluaran?',
+            text: 'Data yang dipilih akan dihapus permanen.',
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonColor: '#d33',
+            cancelButtonColor: '#3085d6',
+            confirmButtonText: 'Ya, Hapus!',
+            cancelButtonText: 'Batal'
+        });
+        if (result.isConfirmed) {
+            const response = await fetch('{{ route('pengeluaran.bulkDestroy') }}', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                },
+                body: JSON.stringify({ ids: this.selectedIds })
+            });
+            const data = await response.json();
+            if (data.success) {
+                Swal.fire('Berhasil!', data.message, 'success').then(() => location.reload());
+            }
+        }
+    }
+}">
     <!-- Summary Cards -->
     <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
         <div class="md:col-span-2 bg-white rounded-xl shadow-sm border border-gray-200 p-4 flex items-center justify-between">
@@ -76,10 +122,27 @@
         @endif
     </div>
 
+    <!-- Bulk Select Toggle -->
+    @if(Auth::user()->canManageKeuangan())
+    <div class="mb-4 flex items-center">
+        <label class="inline-flex items-center cursor-pointer">
+            <input type="checkbox" @click="toggleAll()" :checked="allSelected" class="form-checkbox h-5 w-5 text-blue-600 rounded border-gray-300 focus:ring-blue-500">
+            <span class="ml-2 text-gray-700 font-medium">Pilih Semua Data</span>
+        </label>
+    </div>
+    @endif
+
     <!-- Data List -->
     <div class="space-y-4">
         @forelse($pengeluaran as $item)
-        <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-4 transition hover:shadow-md">
+        <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-4 transition hover:shadow-md relative" :class="{ 'ring-2 ring-blue-500': selectedIds.includes({{ $item->id }}) }">
+            @if(Auth::user()->canManageKeuangan())
+            <div class="absolute top-4 right-4 z-10">
+                <input type="checkbox" :checked="selectedIds.includes({{ $item->id }})"
+                       @click.stop="toggleItem({{ $item->id }})"
+                       class="w-5 h-5 text-blue-600 border-gray-300 rounded focus:ring-blue-500 bg-white">
+            </div>
+            @endif
             <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <!-- Left: Info -->
                 <div class="flex items-start space-x-4">
@@ -142,4 +205,23 @@
     <div class="mt-6">
         {{ $pengeluaran->links() }}
     </div>
+
+    <!-- Floating Bulk Action Bar -->
+    @if(Auth::user()->canManageKeuangan())
+    <div x-show="selectedIds.length > 0" x-transition
+         class="fixed bottom-6 left-1/2 transform -translate-x-1/2 z-50">
+        <div class="bg-gray-900 text-white px-6 py-3 rounded-xl shadow-2xl flex items-center space-x-4">
+            <span class="text-sm">
+                <span x-text="selectedIds.length" class="font-bold"></span> item dipilih
+            </span>
+            <button @click="bulkDelete()" class="px-4 py-2 bg-red-600 text-white text-sm font-medium rounded-lg hover:bg-red-700 transition">
+                <i class="fas fa-trash mr-2"></i> Hapus
+            </button>
+            <button @click="selectedIds = []" class="p-2 text-gray-400 hover:text-white transition">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+    </div>
+    @endif
+</div>
 @endsection

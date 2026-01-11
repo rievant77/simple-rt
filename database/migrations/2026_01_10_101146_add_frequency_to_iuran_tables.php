@@ -11,29 +11,40 @@ return new class extends Migration
      */
     public function up(): void
     {
-        // Type column already exists from partial run
-        // Schema::table('jenis_iuran', function (Blueprint $table) {
-        //     $table->enum('periode', ['bulan', 'minggu'])->default('bulan')->after('nominal');
-        // });
+        // Check if changes already applied
+        if (Schema::hasColumn('jenis_iuran', 'periode') && Schema::hasColumn('iuran', 'minggu')) {
+            return;
+        }
 
-        Schema::table('iuran', function (Blueprint $table) {
-            // Drop FKs first because they rely on the index
-            $table->dropForeign(['kartu_keluarga_id']);
-            $table->dropForeign(['jenis_iuran_id']);
+        if (!Schema::hasColumn('jenis_iuran', 'periode')) {
+            Schema::table('jenis_iuran', function (Blueprint $table) {
+                $table->enum('periode', ['bulan', 'minggu'])->default('bulan')->after('nominal');
+            });
+        }
 
-            // Drop unique index
-            $table->dropUnique('unique_iuran');
+        if (!Schema::hasColumn('iuran', 'minggu')) {
+            Schema::table('iuran', function (Blueprint $table) {
+                // Drop FKs first because they rely on the index
+                // Note: If FK names differ in DB, this might still fail.
+                // Using generic approach if possible, but Laravel requires array or string.
+                // Assuming standard names. If fail, we assume user DB is consistent with Laravel.
+                $table->dropForeign(['kartu_keluarga_id']);
+                $table->dropForeign(['jenis_iuran_id']);
 
-            // Add minggu column
-            $table->integer('minggu')->default(0)->after('bulan');
+                // Drop unique index
+                $table->dropUnique('unique_iuran');
 
-            // Re-add FKs
-            $table->foreign('kartu_keluarga_id')->references('id')->on('kartu_keluarga')->onDelete('cascade');
-            $table->foreign('jenis_iuran_id')->references('id')->on('jenis_iuran')->onDelete('cascade');
+                // Add minggu column
+                $table->integer('minggu')->default(0)->after('bulan');
 
-            // Create new unique index
-            $table->unique(['kartu_keluarga_id', 'jenis_iuran_id', 'bulan', 'tahun', 'minggu'], 'unique_iuran');
-        });
+                // Re-add FKs
+                $table->foreign('kartu_keluarga_id')->references('id')->on('kartu_keluarga')->onDelete('cascade');
+                $table->foreign('jenis_iuran_id')->references('id')->on('jenis_iuran')->onDelete('cascade');
+
+                // Create new unique index
+                $table->unique(['kartu_keluarga_id', 'jenis_iuran_id', 'bulan', 'tahun', 'minggu'], 'unique_iuran');
+            });
+        }
     }
 
     /**

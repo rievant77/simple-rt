@@ -149,6 +149,18 @@ class IuranController extends Controller
             ->with('success', 'Data iuran berhasil dihapus.');
     }
 
+    public function bulkDestroy(Request $request)
+    {
+        $validated = $request->validate([
+            'ids' => 'required|array',
+            'ids.*' => 'exists:iuran,id',
+        ]);
+
+        Iuran::whereIn('id', $validated['ids'])->delete();
+
+        return response()->json(['success' => true, 'message' => count($validated['ids']) . ' data iuran berhasil dihapus.']);
+    }
+
     public function export(Request $request)
     {
         $bulan = $request->get('bulan');

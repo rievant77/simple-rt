@@ -7,6 +7,8 @@ use App\Models\KartuKeluarga;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
+use Illuminate\Support\Facades\Storage;
+
 class WargaController extends Controller
 {
     public function index(Request $request)
@@ -88,7 +90,12 @@ class WargaController extends Controller
             'is_disabilitas' => 'boolean',
             'is_janda_duda' => 'boolean',
             'kondisi_khusus' => 'nullable|in:sehat,hamil,menyusui,sakit_kronis',
+            'foto' => 'nullable|image|max:2048',
         ]);
+
+        if ($request->hasFile('foto')) {
+            $validated['foto'] = $request->file('foto')->store('warga', 'public');
+        }
 
         $validated['is_kepala_keluarga'] = $request->boolean('is_kepala_keluarga');
         $validated['is_disabilitas'] = $request->boolean('is_disabilitas');
@@ -135,7 +142,16 @@ class WargaController extends Controller
             'is_disabilitas' => 'boolean',
             'is_janda_duda' => 'boolean',
             'kondisi_khusus' => 'nullable|in:sehat,hamil,menyusui,sakit_kronis',
+            'foto' => 'nullable|image|max:2048',
         ]);
+
+        if ($request->hasFile('foto')) {
+            // Delete old photo
+            if ($warga->foto) {
+                Storage::disk('public')->delete($warga->foto);
+            }
+            $validated['foto'] = $request->file('foto')->store('warga', 'public');
+        }
 
         $validated['is_kepala_keluarga'] = $request->boolean('is_kepala_keluarga');
         $validated['is_disabilitas'] = $request->boolean('is_disabilitas');
@@ -148,8 +164,29 @@ class WargaController extends Controller
 
     public function destroy(Warga $warga)
     {
+        if ($warga->foto) {
+            Storage::disk('public')->delete($warga->foto);
+        }
         $warga->delete();
         return redirect()->route('warga.index')->with('success', 'Data warga berhasil dihapus.');
+    }
+
+    public function bulkDestroy(Request $request)
+    {
+        $validated = $request->validate([
+            'ids' => 'required|array',
+            'ids.*' => 'exists:warga,id',
+        ]);
+
+        $wargas = Warga::whereIn('id', $validated['ids'])->get();
+        foreach ($wargas as $warga) {
+            if ($warga->foto) {
+                Storage::disk('public')->delete($warga->foto);
+            }
+            $warga->delete();
+        }
+
+        return response()->json(['success' => true, 'message' => count($validated['ids']) . ' data warga berhasil dihapus.']);
     }
 
     public function export()

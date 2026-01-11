@@ -106,6 +106,24 @@ class PengeluaranController extends Controller
         return redirect()->route('pengeluaran.index')->with('success', 'Data pengeluaran berhasil dihapus.');
     }
 
+    public function bulkDestroy(Request $request)
+    {
+        $validated = $request->validate([
+            'ids' => 'required|array',
+            'ids.*' => 'exists:pengeluaran,id',
+        ]);
+
+        $pengeluarans = Pengeluaran::whereIn('id', $validated['ids'])->get();
+        foreach ($pengeluarans as $pengeluaran) {
+            if ($pengeluaran->bukti_foto) {
+                Storage::disk('public')->delete($pengeluaran->bukti_foto);
+            }
+            $pengeluaran->delete();
+        }
+
+        return response()->json(['success' => true, 'message' => count($validated['ids']) . ' data pengeluaran berhasil dihapus.']);
+    }
+
     public function export(Request $request)
     {
         $bulan = $request->get('bulan');

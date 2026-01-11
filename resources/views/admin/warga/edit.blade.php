@@ -13,7 +13,7 @@
 @endsection
 
 @section('content')
-    <form action="{{ route('warga.update', $warga) }}" method="POST" class="space-y-6">
+    <form action="{{ route('warga.update', $warga) }}" method="POST" enctype="multipart/form-data" class="space-y-6">
         @csrf
         @method('PUT')
 
@@ -28,7 +28,7 @@
                 <!-- KK -->
                 <div>
                     <label class="block text-sm font-medium text-gray-700 mb-1">No. KK <span class="text-red-500">*</span></label>
-                    <select name="kartu_keluarga_id" required class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                    <select name="kartu_keluarga_id" required class="select2 w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
                         @foreach($kartuKeluarga as $kk)
                             <option value="{{ $kk->id }}" {{ old('kartu_keluarga_id', $warga->kartu_keluarga_id) == $kk->id ? 'selected' : '' }}>
                                 {{ $kk->no_kk }} - {{ $kk->alamat }}
@@ -41,7 +41,7 @@
                 <div>
                     <label class="block text-sm font-medium text-gray-700 mb-1">NIK <span class="text-red-500">*</span></label>
                     <input type="text" name="nik" value="{{ old('nik', $warga->nik) }}" maxlength="16" required
-                           class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 @error('nik') border-red-500 @enderror">
+                           class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 {{ $errors->has('nik') ? 'border-red-500' : 'border-gray-300' }}">
                     @error('nik')<p class="text-red-500 text-xs mt-1">{{ $message }}</p>@enderror
                 </div>
 
@@ -77,8 +77,8 @@
                 <!-- Tanggal Lahir -->
                 <div>
                     <label class="block text-sm font-medium text-gray-700 mb-1">Tanggal Lahir <span class="text-red-500">*</span></label>
-                    <input type="date" name="tanggal_lahir" value="{{ old('tanggal_lahir', $warga->tanggal_lahir->format('Y-m-d')) }}" required
-                           class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                    <input type="text" name="tanggal_lahir" value="{{ old('tanggal_lahir', $warga->tanggal_lahir->format('Y-m-d')) }}" required
+                           class="datepicker w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500" placeholder="Pilih tanggal">
                 </div>
 
                 <!-- No HP -->
@@ -88,10 +88,46 @@
                            class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
                 </div>
 
+                <!-- Foto Profil -->
+                <div x-data="{ photoPreview: '{{ $warga->foto ? asset('uploads/' . $warga->foto) : '' }}' }">
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Foto Profil</label>
+                    <input type="file" name="foto" accept="image/*" class="hidden" x-ref="photo"
+                           @change="
+                                const file = $refs.photo.files[0];
+                                if (file) {
+                                    const reader = new FileReader();
+                                    reader.onload = (e) => photoPreview = e.target.result;
+                                    reader.readAsDataURL(file);
+                                }
+                           ">
+
+                    <div class="flex items-center space-x-4">
+                        <!-- Photo Preview / Placeholder -->
+                        <div class="w-20 h-20 rounded-full border border-gray-200 flex items-center justify-center overflow-hidden bg-gray-100">
+                            <template x-if="photoPreview">
+                                <img :src="photoPreview" class="w-full h-full object-cover">
+                            </template>
+                            <template x-if="!photoPreview">
+                                <i class="fas fa-user text-3xl text-gray-400"></i>
+                            </template>
+                        </div>
+
+                        <div class="flex-1">
+                            <button type="button"
+                                    class="px-4 py-2 bg-white border border-gray-300 rounded-lg text-sm text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+                                    @click.prevent="$refs.photo.click()">
+                                Ganti Foto
+                            </button>
+                            <p class="text-xs text-gray-400 mt-2">Format: JPG, PNG. Max: 2MB</p>
+                            @error('foto')<p class="text-red-500 text-xs mt-1">{{ $message }}</p>@enderror
+                        </div>
+                    </div>
+                </div>
+
                 <!-- Status Tinggal -->
                 <div>
                     <label class="block text-sm font-medium text-gray-700 mb-1">Status Tinggal <span class="text-red-500">*</span></label>
-                    <select name="status_tinggal" required class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                    <select name="status_tinggal" required class="select2 w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
                         <option value="tetap" {{ old('status_tinggal', $warga->status_tinggal) == 'tetap' ? 'selected' : '' }}>Tetap</option>
                         <option value="kontrak" {{ old('status_tinggal', $warga->status_tinggal) == 'kontrak' ? 'selected' : '' }}>Kontrak</option>
                     </select>
@@ -100,7 +136,7 @@
                 <!-- Status Kawin -->
                 <div>
                     <label class="block text-sm font-medium text-gray-700 mb-1">Status Perkawinan <span class="text-red-500">*</span></label>
-                    <select name="status_kawin" required class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                    <select name="status_kawin" required class="select2 w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
                         <option value="belum_kawin" {{ old('status_kawin', $warga->status_kawin) == 'belum_kawin' ? 'selected' : '' }}>Belum Kawin</option>
                         <option value="kawin" {{ old('status_kawin', $warga->status_kawin) == 'kawin' ? 'selected' : '' }}>Kawin</option>
                         <option value="cerai_hidup" {{ old('status_kawin', $warga->status_kawin) == 'cerai_hidup' ? 'selected' : '' }}>Cerai Hidup</option>
@@ -111,7 +147,7 @@
                 <!-- Hubungan Keluarga -->
                 <div>
                     <label class="block text-sm font-medium text-gray-700 mb-1">Hubungan dalam KK <span class="text-red-500">*</span></label>
-                    <select name="hubungan_keluarga" required class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                    <select name="hubungan_keluarga" required class="select2 w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
                         <option value="kepala" {{ old('hubungan_keluarga', $warga->hubungan_keluarga) == 'kepala' ? 'selected' : '' }}>Kepala Keluarga</option>
                         <option value="istri" {{ old('hubungan_keluarga', $warga->hubungan_keluarga) == 'istri' ? 'selected' : '' }}>Istri</option>
                         <option value="anak" {{ old('hubungan_keluarga', $warga->hubungan_keluarga) == 'anak' ? 'selected' : '' }}>Anak</option>
@@ -149,17 +185,30 @@
             <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                 <div>
                     <label class="block text-sm font-medium text-gray-700 mb-1">Pekerjaan</label>
-                    <input type="text" name="pekerjaan" value="{{ old('pekerjaan', $warga->pekerjaan) }}"
-                           class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                    <select name="pekerjaan" class="select2 w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                        <option value="">Pilih...</option>
+                        <option value="Belum/Tidak Bekerja" {{ old('pekerjaan', $warga->pekerjaan) == 'Belum/Tidak Bekerja' ? 'selected' : '' }}>Belum/Tidak Bekerja</option>
+                        <option value="Pelajar/Mahasiswa" {{ old('pekerjaan', $warga->pekerjaan) == 'Pelajar/Mahasiswa' ? 'selected' : '' }}>Pelajar/Mahasiswa</option>
+                        <option value="Mengurus Rumah Tangga" {{ old('pekerjaan', $warga->pekerjaan) == 'Mengurus Rumah Tangga' ? 'selected' : '' }}>Mengurus Rumah Tangga</option>
+                        <option value="PNS" {{ old('pekerjaan', $warga->pekerjaan) == 'PNS' ? 'selected' : '' }}>PNS</option>
+                        <option value="TNI/Polri" {{ old('pekerjaan', $warga->pekerjaan) == 'TNI/Polri' ? 'selected' : '' }}>TNI/Polri</option>
+                        <option value="Karyawan Swasta" {{ old('pekerjaan', $warga->pekerjaan) == 'Karyawan Swasta' ? 'selected' : '' }}>Karyawan Swasta</option>
+                        <option value="Wiraswasta" {{ old('pekerjaan', $warga->pekerjaan) == 'Wiraswasta' ? 'selected' : '' }}>Wiraswasta</option>
+                        <option value="Buruh Harian Lepas" {{ old('pekerjaan', $warga->pekerjaan) == 'Buruh Harian Lepas' ? 'selected' : '' }}>Buruh Harian Lepas</option>
+                        <option value="Petani/Pekebun" {{ old('pekerjaan', $warga->pekerjaan) == 'Petani/Pekebun' ? 'selected' : '' }}>Petani/Pekebun</option>
+                        <option value="Pensiunan" {{ old('pekerjaan', $warga->pekerjaan) == 'Pensiunan' ? 'selected' : '' }}>Pensiunan</option>
+                        <option value="Lainnya" {{ old('pekerjaan', $warga->pekerjaan) == 'Lainnya' ? 'selected' : '' }}>Lainnya</option>
+                    </select>
                 </div>
 
                 <div>
                     <label class="block text-sm font-medium text-gray-700 mb-1">Status Pekerjaan</label>
-                    <select name="status_pekerjaan" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                    <select name="status_pekerjaan" class="select2 w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
                         <option value="">Pilih...</option>
                         <option value="tetap" {{ old('status_pekerjaan', $warga->status_pekerjaan) == 'tetap' ? 'selected' : '' }}>Tetap</option>
                         <option value="tidak_tetap" {{ old('status_pekerjaan', $warga->status_pekerjaan) == 'tidak_tetap' ? 'selected' : '' }}>Tidak Tetap</option>
-                        <option value="pengangguran" {{ old('status_pekerjaan', $warga->status_pekerjaan) == 'pengangguran' ? 'selected' : '' }}>Pengangguran</option>
+                        <option value="pengangguran" {{ old('status_pekerjaan', $warga->status_pekerjaan) == 'pengangguran' ? 'selected' : '' }}>Pengangguran/Belum Kerja</option>
+                        <option value="pelajar" {{ old('status_pekerjaan', $warga->status_pekerjaan) == 'pelajar' ? 'selected' : '' }}>Pelajar/Mahasiswa</option>
                     </select>
                 </div>
 
@@ -176,9 +225,10 @@
 
                 <div>
                     <label class="block text-sm font-medium text-gray-700 mb-1">Status Rumah</label>
-                    <select name="status_rumah" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                    <select name="status_rumah" class="select2 w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
                         <option value="">Pilih...</option>
                         <option value="milik_sendiri" {{ old('status_rumah', $warga->status_rumah) == 'milik_sendiri' ? 'selected' : '' }}>Milik Sendiri</option>
+                        <option value="milik_orang_tua" {{ old('status_rumah', $warga->status_rumah) == 'milik_orang_tua' ? 'selected' : '' }}>Milik Orang Tua</option>
                         <option value="sewa" {{ old('status_rumah', $warga->status_rumah) == 'sewa' ? 'selected' : '' }}>Sewa/Kontrak</option>
                         <option value="dinas" {{ old('status_rumah', $warga->status_rumah) == 'dinas' ? 'selected' : '' }}>Dinas</option>
                         <option value="menumpang" {{ old('status_rumah', $warga->status_rumah) == 'menumpang' ? 'selected' : '' }}>Menumpang</option>

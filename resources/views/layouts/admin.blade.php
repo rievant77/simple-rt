@@ -7,12 +7,36 @@
 
         <title>{{ config('app.name', 'SI-RT') }} - @yield('title', 'Dashboard')</title>
 
+        <!-- Favicon -->
+        @if(!empty($app_settings['app_favicon']))
+            <link rel="icon" type="image/png" href="{{ asset('uploads/' . $app_settings['app_favicon']) }}">
+        @endif
+
         <!-- Fonts -->
         <link rel="preconnect" href="https://fonts.bunny.net">
         <link href="https://fonts.bunny.net/css?family=inter:400,500,600,700&display=swap" rel="stylesheet" />
 
         <!-- Font Awesome -->
+        <!-- Font Awesome -->
         <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+
+        <!-- Select2 CSS -->
+        <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+        <style>
+            .select2-container .select2-selection--single {
+                height: 42px !important;
+                border-color: #d1d5db !important; /* gray-300 */
+                border-radius: 0.5rem !important; /* rounded-lg */
+                display: flex !important;
+                align-items: center !important;
+            }
+            .select2-container--default .select2-selection--single .select2-selection__arrow {
+                height: 40px !important;
+            }
+        </style>
+
+        <!-- Flatpickr CSS -->
+        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
 
         <!-- Scripts -->
         @vite(['resources/css/app.css', 'resources/js/app.js'])
@@ -134,6 +158,32 @@
              @click="sidebarOpen = false"
              class="fixed inset-0 z-30 bg-black bg-opacity-50 lg:hidden">
         </div>
+
+        <!-- jQuery -->
+        <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+        <!-- Select2 JS -->
+        <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+        <!-- Flatpickr JS -->
+        <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+        <script src="https://npmcdn.com/flatpickr/dist/l10n/id.js"></script>
+
+        <script>
+            $(document).ready(function() {
+                // Initialize Select2
+                $('.select2').select2({
+                    width: '100%',
+                    placeholder: "Pilih..."
+                });
+
+                // Initialize Flatpickr
+                flatpickr(".datepicker", {
+                    locale: "id",
+                    dateFormat: "Y-m-d",
+                    altInput: true,
+                    altFormat: "j F Y",
+                });
+            });
+        </script>
 
         @stack('scripts')
     </body>

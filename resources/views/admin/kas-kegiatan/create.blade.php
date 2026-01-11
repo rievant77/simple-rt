@@ -20,10 +20,10 @@
             <!-- Nama Kegiatan -->
             <div>
                 <label class="block text-sm font-medium text-gray-700 mb-1">Nama Kegiatan <span class="text-red-500">*</span></label>
-                <input type="text" name="nama_kegiatan" value="{{ old('nama_kegiatan') }}" required
+                <input type="text" name="nama" value="{{ old('nama') }}" required
                        class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
                        placeholder="Contoh: Perayaan HUT RI ke-81">
-                @error('nama_kegiatan')<p class="text-red-500 text-xs mt-1">{{ $message }}</p>@enderror
+                @error('nama')<p class="text-red-500 text-xs mt-1">{{ $message }}</p>@enderror
             </div>
 
             <!-- Periode -->

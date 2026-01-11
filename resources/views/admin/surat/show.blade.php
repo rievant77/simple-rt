@@ -135,9 +135,20 @@
                         <!-- Kop Surat -->
                         <div class="border-b-4 border-double border-black pb-4 mb-6">
                             <div class="flex items-center justify-center">
-                                @if(!empty($settings['logo_surat']))
+                                @php
+                                    $logo = !empty($settings['logo_surat']) ? $settings['logo_surat'] : ($settings['app_logo_sidebar'] ?? null);
+                                    $logoUrl = null;
+                                    if ($logo) {
+                                        if (str_contains($logo, 'settings/')) {
+                                            $logoUrl = Storage::url($logo);
+                                        } else {
+                                            $logoUrl = asset('uploads/' . $logo);
+                                        }
+                                    }
+                                @endphp
+                                @if($logoUrl)
                                 <div class="flex-shrink-0 mr-4">
-                                    <img src="{{ Storage::url($settings['logo_surat']) }}" alt="Logo"
+                                    <img src="{{ $logoUrl }}" alt="Logo"
                                          style="height: {{ $settings['logo_size'] ?? '80' }}px; width: {{ $settings['logo_size'] ?? '80' }}px; object-fit: contain;">
                                 </div>
                                 @endif
@@ -214,27 +225,27 @@
                                 <table class="w-full ml-4">
                                     <tr>
                                         <td class="w-40 py-1">Nama Lengkap</td>
-                                        <td>: <strong>{{ strtoupper($surat->warga->nama) }}</strong></td>
+                                        <td>: <strong>{{ strtoupper($surat->warga?->nama ?? 'WARGA DIHAPUS') }}</strong></td>
                                     </tr>
                                     <tr>
                                         <td class="py-1">NIK</td>
-                                        <td>: {{ $surat->warga->nik }}</td>
+                                        <td>: {{ $surat->warga?->nik ?? '-' }}</td>
                                     </tr>
                                     <tr>
                                         <td class="py-1">Tempat/Tgl Lahir</td>
-                                        <td>: {{ $surat->warga->tempat_lahir }}, {{ $surat->warga->tanggal_lahir->isoFormat('D MMMM Y') }}</td>
+                                        <td>: {{ $surat->warga?->tempat_lahir ?? '-' }}, {{ $surat->warga?->tanggal_lahir ? $surat->warga->tanggal_lahir->isoFormat('D MMMM Y') : '-' }}</td>
                                     </tr>
                                     <tr>
                                         <td class="py-1">Jenis Kelamin</td>
-                                        <td>: {{ $surat->warga->jenis_kelamin == 'L' ? 'Laki-laki' : 'Perempuan' }}</td>
+                                        <td>: {{ ($surat->warga?->jenis_kelamin ?? '-') == 'L' ? 'Laki-laki' : (($surat->warga?->jenis_kelamin ?? '-') == 'P' ? 'Perempuan' : '-') }}</td>
                                     </tr>
                                     <tr>
                                         <td class="py-1">Pekerjaan</td>
-                                        <td>: {{ $surat->warga->pekerjaan }}</td>
+                                        <td>: {{ $surat->warga?->pekerjaan ?? '-' }}</td>
                                     </tr>
                                     <tr>
                                         <td class="align-top py-1">Alamat</td>
-                                        <td class="align-top">: {{ $surat->warga->alamat_ktp }}</td>
+                                        <td class="align-top">: {{ $surat->warga?->alamat_ktp ?? '-' }}</td>
                                     </tr>
                                 </table>
 

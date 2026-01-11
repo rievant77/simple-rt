@@ -2,7 +2,13 @@
        class="fixed inset-y-0 left-0 z-30 w-64 overflow-y-auto transition duration-300 transform bg-white border-r border-gray-200 lg:translate-x-0 lg:static lg:inset-auto">
     <!-- Logo -->
     <div class="flex items-center justify-center h-16 bg-blue-600 shadow-md">
-        <span class="text-2xl font-bold text-white">SI-RT</span>
+        @if(!empty($app_settings['app_logo_sidebar']))
+            <img src="{{ asset('uploads/' . $app_settings['app_logo_sidebar']) }}" alt="Logo" class="h-10 w-auto bg-white rounded p-1">
+        @elseif(!empty($app_settings['app_alias']))
+            <span class="text-2xl font-bold text-white">{{ $app_settings['app_alias'] }}</span>
+        @else
+            <span class="text-2xl font-bold text-white">SI-RT</span>
+        @endif
     </div>
 
     <!-- Navigation -->
@@ -35,6 +41,12 @@
            class="flex items-center px-4 py-2.5 text-sm font-medium rounded-lg transition-colors {{ request()->routeIs('dpt.*') ? 'bg-blue-50 text-blue-700' : 'text-gray-700 hover:bg-gray-100' }}">
             <i class="fas fa-vote-yea w-6 text-lg {{ request()->routeIs('dpt.*') ? 'text-blue-600' : 'text-gray-400' }}"></i>
             <span>Data Pemilih (DPT)</span>
+        </a>
+
+        <a href="{{ route('sensus.index') }}"
+           class="flex items-center px-4 py-2.5 text-sm font-medium rounded-lg transition-colors {{ request()->routeIs('sensus.*') ? 'bg-blue-50 text-blue-700' : 'text-gray-700 hover:bg-gray-100' }}">
+            <i class="fas fa-clipboard-list w-6 text-lg {{ request()->routeIs('sensus.*') ? 'text-blue-600' : 'text-gray-400' }}"></i>
+            <span>Sensus & Mutasi</span>
         </a>
 
         <!-- Keuangan Group -->

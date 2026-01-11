@@ -26,7 +26,7 @@
                 <div class="md:col-span-2">
                     <label class="block text-sm font-medium text-gray-700 mb-1">No. Kartu Keluarga <span class="text-red-500">*</span></label>
                     <input type="text" name="no_kk" value="{{ old('no_kk', $kk->no_kk) }}" maxlength="16" required
-                           class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 font-mono @error('no_kk') border-red-500 @enderror">
+                           class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 font-mono {{ $errors->has('no_kk') ? 'border-red-500' : 'border-gray-300' }}">
                     @error('no_kk')<p class="text-red-500 text-xs mt-1">{{ $message }}</p>@enderror
                 </div>
 
@@ -50,26 +50,26 @@
 
                 <div>
                     <label class="block text-sm font-medium text-gray-700 mb-1">Kelurahan/Desa</label>
-                    <input type="text" name="kelurahan" value="{{ old('kelurahan', $kk->kelurahan) }}"
-                           class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                    <input type="text" name="kelurahan" value="Gasol" readonly
+                           class="w-full px-3 py-2 border border-gray-300 rounded-lg bg-gray-100 text-gray-500 cursor-not-allowed">
                 </div>
 
                 <div>
                     <label class="block text-sm font-medium text-gray-700 mb-1">Kecamatan</label>
-                    <input type="text" name="kecamatan" value="{{ old('kecamatan', $kk->kecamatan) }}"
-                           class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                    <input type="text" name="kecamatan" value="Cugenang" readonly
+                           class="w-full px-3 py-2 border border-gray-300 rounded-lg bg-gray-100 text-gray-500 cursor-not-allowed">
                 </div>
 
                 <div>
                     <label class="block text-sm font-medium text-gray-700 mb-1">Kota/Kabupaten</label>
-                    <input type="text" name="kota" value="{{ old('kota', $kk->kota) }}"
-                           class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                    <input type="text" name="kota" value="Cianjur" readonly
+                           class="w-full px-3 py-2 border border-gray-300 rounded-lg bg-gray-100 text-gray-500 cursor-not-allowed">
                 </div>
 
                 <div>
                     <label class="block text-sm font-medium text-gray-700 mb-1">Provinsi</label>
-                    <input type="text" name="provinsi" value="{{ old('provinsi', $kk->provinsi) }}"
-                           class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                    <input type="text" name="provinsi" value="Jawa Barat" readonly
+                           class="w-full px-3 py-2 border border-gray-300 rounded-lg bg-gray-100 text-gray-500 cursor-not-allowed">
                 </div>
             </div>
         </div>

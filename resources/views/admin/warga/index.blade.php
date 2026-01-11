@@ -11,6 +11,52 @@
 @endsection
 
 @section('content')
+<div x-data="{
+    selectedIds: [],
+    allIds: @json($warga->pluck('id')),
+    get allSelected() { return this.allIds.length > 0 && this.selectedIds.length === this.allIds.length },
+    toggleAll() {
+        if (this.allSelected) {
+            this.selectedIds = [];
+        } else {
+            this.selectedIds = [...this.allIds];
+        }
+    },
+    toggleItem(id) {
+        if (this.selectedIds.includes(id)) {
+            this.selectedIds = this.selectedIds.filter(i => i !== id);
+        } else {
+            this.selectedIds.push(id);
+        }
+    },
+    async bulkDelete() {
+        if (this.selectedIds.length === 0) return;
+        const result = await Swal.fire({
+            title: 'Hapus ' + this.selectedIds.length + ' Data?',
+            text: 'Data yang dipilih akan dihapus permanen.',
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonColor: '#d33',
+            cancelButtonColor: '#3085d6',
+            confirmButtonText: 'Ya, Hapus!',
+            cancelButtonText: 'Batal'
+        });
+        if (result.isConfirmed) {
+            const response = await fetch('{{ route('warga.bulkDestroy') }}', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                },
+                body: JSON.stringify({ ids: this.selectedIds })
+            });
+            const data = await response.json();
+            if (data.success) {
+                Swal.fire('Berhasil!', data.message, 'success').then(() => location.reload());
+            }
+        }
+    }
+}">
     <!-- Header Actions -->
     <div class="flex flex-col md:flex-row md:items-center md:justify-between mb-6 gap-4">
         <!-- Search & Filters -->
@@ -108,6 +154,12 @@
         <table class="w-full">
             <thead class="bg-gray-50">
                 <tr>
+                    @if(Auth::user()->canManageWarga())
+                    <th class="px-4 py-3 w-10">
+                        <input type="checkbox" @click="toggleAll()" :checked="allSelected"
+                               class="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500">
+                    </th>
+                    @endif
                     <x-th-sort sort="nik" label="NIK" class="w-40" />
                     <x-th-sort sort="nama" label="Nama" />
                     <x-th-sort sort="jenis_kelamin" label="L/P" />
@@ -119,13 +171,27 @@
             </thead>
             <tbody class="divide-y divide-gray-200">
                 @forelse($warga as $w)
-                <tr class="hover:bg-gray-50">
+                <tr class="hover:bg-gray-50" :class="{ 'bg-blue-50': selectedIds.includes({{ $w->id }}) }">
+                    @if(Auth::user()->canManageWarga())
+                    <td class="px-4 py-3">
+                        <input type="checkbox" :checked="selectedIds.includes({{ $w->id }})"
+                               @click="toggleItem({{ $w->id }})"
+                               class="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500">
+                    </td>
+                    @endif
                     <td class="px-4 py-3 text-sm font-mono text-gray-900">{{ $w->nik }}</td>
                     <td class="px-4 py-3">
                         <div class="flex items-center">
-                            <div class="w-8 h-8 rounded-full bg-{{ $w->jenis_kelamin == 'L' ? 'blue' : 'pink' }}-100 flex items-center justify-center mr-3">
-                                <i class="fas fa-{{ $w->jenis_kelamin == 'L' ? 'male' : 'female' }} text-{{ $w->jenis_kelamin == 'L' ? 'blue' : 'pink' }}-600 text-sm"></i>
-                            </div>
+                            @if($w->foto)
+                                <img class="h-8 w-8 rounded-full object-cover mr-3 border border-gray-200"
+                                     src="{{ asset('uploads/' . $w->foto) }}"
+                                     alt="{{ $w->nama }}"
+                                     onerror="this.onerror=null; this.src='https://ui-avatars.com/api/?name={{ urlencode($w->nama) }}&background=random&size=64&bold=true'">
+                            @else
+                                <img class="h-8 w-8 rounded-full object-cover mr-3 border border-gray-200"
+                                     src="https://ui-avatars.com/api/?name={{ urlencode($w->nama) }}&background=random&size=64&bold=true"
+                                     alt="{{ $w->nama }}">
+                            @endif
                             <div>
                                 <p class="text-sm font-medium text-gray-900">{{ $w->nama }}</p>
                                 <p class="text-xs text-gray-500">{{ $w->hubungan_keluarga }}</p>
@@ -139,6 +205,13 @@
                         <span class="inline-flex items-center px-2 py-1 text-xs font-medium rounded-full {{ $w->status_tinggal == 'tetap' ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800' }}">
                             {{ ucfirst($w->status_tinggal) }}
                         </span>
+                        @if($w->status_kependudukan != 'menetap')
+                            <div class="mt-1">
+                                <span class="inline-flex items-center px-2 py-0.5 text-xs font-medium rounded-full {{ $w->status_kependudukan == 'meninggal' ? 'bg-black text-white' : 'bg-red-100 text-red-800' }}">
+                                    {{ ucfirst($w->status_kependudukan) }}
+                                </span>
+                            </div>
+                        @endif
                     </td>
                     <td class="px-4 py-3">
                         <div class="flex items-center justify-center space-x-2">
@@ -181,9 +254,16 @@
         <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-4">
             <div class="flex items-start justify-between">
                 <div class="flex items-center space-x-3">
-                    <div class="w-12 h-12 rounded-full bg-{{ $w->jenis_kelamin == 'L' ? 'blue' : 'pink' }}-100 flex items-center justify-center">
-                        <i class="fas fa-{{ $w->jenis_kelamin == 'L' ? 'male' : 'female' }} text-{{ $w->jenis_kelamin == 'L' ? 'blue' : 'pink' }}-600 text-xl"></i>
-                    </div>
+                    @if($w->foto)
+                        <img class="w-12 h-12 rounded-full object-cover border border-gray-200"
+                             src="{{ asset('uploads/' . $w->foto) }}"
+                             alt="{{ $w->nama }}"
+                             onerror="this.onerror=null; this.src='https://ui-avatars.com/api/?name={{ urlencode($w->nama) }}&background=random&size=128&bold=true'">
+                    @else
+                        <img class="w-12 h-12 rounded-full object-cover border border-gray-200"
+                             src="https://ui-avatars.com/api/?name={{ urlencode($w->nama) }}&background=random&size=128&bold=true"
+                             alt="{{ $w->nama }}">
+                    @endif
                     <div>
                         <p class="font-medium text-gray-900">{{ $w->nama }}</p>
                         <p class="text-sm text-gray-500 font-mono">{{ $w->nik }}</p>
@@ -230,4 +310,23 @@
     <div class="mt-6">
         {{ $warga->links() }}
     </div>
+
+    <!-- Floating Bulk Action Bar -->
+    @if(Auth::user()->canManageWarga())
+    <div x-show="selectedIds.length > 0" x-transition
+         class="fixed bottom-6 left-1/2 transform -translate-x-1/2 z-50">
+        <div class="bg-gray-900 text-white px-6 py-3 rounded-xl shadow-2xl flex items-center space-x-4">
+            <span class="text-sm">
+                <span x-text="selectedIds.length" class="font-bold"></span> item dipilih
+            </span>
+            <button @click="bulkDelete()" class="px-4 py-2 bg-red-600 text-white text-sm font-medium rounded-lg hover:bg-red-700 transition">
+                <i class="fas fa-trash mr-2"></i> Hapus
+            </button>
+            <button @click="selectedIds = []" class="p-2 text-gray-400 hover:text-white transition">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+    </div>
+    @endif
+</div>
 @endsection
