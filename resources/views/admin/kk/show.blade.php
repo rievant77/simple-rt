@@ -96,7 +96,9 @@
                                 <td class="px-3 py-2 capitalize">{{ str_replace('_', ' ', $anggota->hubungan_keluarga) }}</td>
                                 <td class="px-3 py-2">{{ $anggota->usia }} th</td>
                                 <td class="px-3 py-2 text-center">
-                                    <a href="{{ route('warga.show', $anggota) }}" class="text-blue-600 hover:underline">Detail</a>
+                                    <a href="{{ route('warga.show', $anggota) }}" class="p-2 text-blue-600 hover:text-blue-700" title="Lihat Detail">
+                                        <i class="fas fa-eye"></i>
+                                    </a>
                                 </td>
                             </tr>
                             @endforeach

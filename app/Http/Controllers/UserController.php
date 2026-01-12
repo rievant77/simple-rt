@@ -56,7 +56,10 @@ class UserController extends Controller
         ]);
 
         if ($request->hasFile('tanda_tangan')) {
-            $validated['tanda_tangan'] = $request->file('tanda_tangan')->store('tanda-tangan', 'public');
+            $file = $request->file('tanda_tangan');
+            $filename = time() . '_' . $file->getClientOriginalName();
+            $file->move(public_path('uploads/tanda-tangan'), $filename);
+            $validated['tanda_tangan'] = 'uploads/tanda-tangan/' . $filename;
         }
 
         $validated['password'] = Hash::make($validated['password']);
@@ -94,10 +97,13 @@ class UserController extends Controller
         ]);
 
         if ($request->hasFile('tanda_tangan')) {
-            if ($user->tanda_tangan) {
-                Storage::disk('public')->delete($user->tanda_tangan);
+            if ($user->tanda_tangan && file_exists(public_path($user->tanda_tangan))) {
+                unlink(public_path($user->tanda_tangan));
             }
-            $validated['tanda_tangan'] = $request->file('tanda_tangan')->store('tanda-tangan', 'public');
+            $file = $request->file('tanda_tangan');
+            $filename = time() . '_' . $file->getClientOriginalName();
+            $file->move(public_path('uploads/tanda-tangan'), $filename);
+            $validated['tanda_tangan'] = 'uploads/tanda-tangan/' . $filename;
         }
 
         if (empty($validated['password'])) {
@@ -119,8 +125,8 @@ class UserController extends Controller
             return back()->with('error', 'Tidak dapat menghapus akun sendiri.');
         }
 
-        if ($user->tanda_tangan) {
-            Storage::disk('public')->delete($user->tanda_tangan);
+        if ($user->tanda_tangan && file_exists(public_path($user->tanda_tangan))) {
+            unlink(public_path($user->tanda_tangan));
         }
 
         $user->delete();

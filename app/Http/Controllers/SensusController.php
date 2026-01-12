@@ -39,7 +39,10 @@ class SensusController extends Controller
         ]);
 
         if ($request->hasFile('bukti_foto')) {
-            $validated['bukti_foto'] = $request->file('bukti_foto')->store('sensus', 'public');
+            $file = $request->file('bukti_foto');
+            $filename = time() . '_' . $file->getClientOriginalName();
+            $file->move(public_path('uploads/sensus'), $filename);
+            $validated['bukti_foto'] = 'uploads/sensus/' . $filename;
         }
 
         $laporan = LaporanSensus::create($validated);
@@ -63,10 +66,32 @@ class SensusController extends Controller
 
     public function destroy(LaporanSensus $sensus)
     {
-        if ($sensus->bukti_foto) {
-            Storage::disk('public')->delete($sensus->bukti_foto);
+        if ($sensus->bukti_foto && file_exists(public_path($sensus->bukti_foto))) {
+            unlink(public_path($sensus->bukti_foto));
         }
         $sensus->delete();
         return redirect()->route('sensus.index')->with('success', 'Laporan dihapus.');
+    }
+
+    public function bulkDestroy(Request $request)
+    {
+        $validated = $request->validate([
+            'ids' => 'required|array',
+            'ids.*' => 'exists:laporan_sensus,id'
+        ]);
+
+        $items = LaporanSensus::whereIn('id', $validated['ids'])->get();
+
+        foreach ($items as $item) {
+            if ($item->bukti_foto && file_exists(public_path($item->bukti_foto))) {
+                unlink(public_path($item->bukti_foto));
+            }
+            $item->delete();
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => count($validated['ids']) . ' data berhasil dihapus.'
+        ]);
     }
 }

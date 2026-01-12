@@ -86,11 +86,14 @@ class SettingController extends Controller
             if ($request->hasFile($key)) {
                 // Delete old file
                 $oldFile = Setting::get($key);
-                if ($oldFile) {
-                    Storage::disk('public')->delete($oldFile);
+                if ($oldFile && file_exists(public_path($oldFile))) {
+                    unlink(public_path($oldFile));
                 }
 
-                $path = $request->file($key)->store('settings', 'public');
+                $file = $request->file($key);
+                $filename = time() . '_' . $file->getClientOriginalName();
+                $file->move(public_path('uploads/settings'), $filename);
+                $path = 'uploads/settings/' . $filename;
                 Setting::set($key, $path, 'file', $group);
             }
         }
@@ -112,8 +115,8 @@ class SettingController extends Controller
     public function deleteLogo()
     {
         $logo = Setting::get('logo_surat');
-        if ($logo) {
-            Storage::disk('public')->delete($logo);
+        if ($logo && file_exists(public_path($logo))) {
+            unlink(public_path($logo));
             Setting::set('logo_surat', null, 'file', 'surat');
         }
 

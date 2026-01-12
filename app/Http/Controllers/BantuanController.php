@@ -109,4 +109,19 @@ class BantuanController extends Controller
             'data-bantuan-' . $tahun . '.xlsx'
         );
     }
+
+    public function bulkDestroy(Request $request)
+    {
+        $validated = $request->validate([
+            'ids' => 'required|array',
+            'ids.*' => 'exists:bantuan,id'
+        ]);
+
+        Bantuan::whereIn('id', $validated['ids'])->delete();
+
+        return response()->json([
+            'success' => true,
+            'message' => count($validated['ids']) . ' data berhasil dihapus.'
+        ]);
+    }
 }

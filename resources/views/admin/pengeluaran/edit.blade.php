@@ -66,7 +66,7 @@
                 @if($pengeluaran->bukti_foto)
                     <div class="mb-2">
                         <p class="text-xs text-gray-500 mb-1">Foto Saat Ini:</p>
-                        <img src="{{ Storage::url($pengeluaran->bukti_foto) }}" class="h-24 rounded-lg border border-gray-200">
+                        <img src="{{ asset($pengeluaran->bukti_foto) }}" class="h-24 rounded-lg border border-gray-200">
                     </div>
                 @endif
 

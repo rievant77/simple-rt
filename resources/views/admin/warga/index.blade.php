@@ -14,6 +14,12 @@
 <div x-data="{
     selectedIds: [],
     allIds: @json($warga->pluck('id')),
+    pressTimer: null,
+    isPressing: false,
+    pressProgress: 0,
+    pressingId: null,
+    justSelected: false,
+    pressStartTime: 0,
     get allSelected() { return this.allIds.length > 0 && this.selectedIds.length === this.allIds.length },
     toggleAll() {
         if (this.allSelected) {
@@ -28,6 +34,64 @@
         } else {
             this.selectedIds.push(id);
         }
+    },
+    startPress(id, detailUrl) {
+        this.isPressing = true;
+        this.pressingId = id;
+        this.pressProgress = 0;
+        this.justSelected = false;
+        this.pressStartTime = Date.now();
+        this.currentDetailUrl = detailUrl;
+        const animate = () => {
+            if (!this.isPressing) return;
+            const elapsed = Date.now() - this.pressStartTime;
+            this.pressProgress = Math.min((elapsed / 400) * 100, 100);
+            if (elapsed >= 400) {
+                this.toggleItem(id);
+                this.justSelected = true;
+                this.cancelPress();
+            } else {
+                requestAnimationFrame(animate);
+            }
+        };
+        requestAnimationFrame(animate);
+    },
+    endPress(id, detailUrl) {
+        const elapsed = Date.now() - this.pressStartTime;
+        const wasShortTap = elapsed < 400 && this.isPressing;
+        this.cancelPress();
+
+        // If it was a short tap, handle as click
+        if (wasShortTap) {
+            this.handleClick(id, detailUrl);
+        }
+    },
+    cancelPress() {
+        this.isPressing = false;
+        this.pressProgress = 0;
+        this.pressingId = null;
+    },
+    handleClick(id, detailUrl) {
+        // Skip if just selected via long press
+        if (this.justSelected) {
+            this.justSelected = false;
+            return;
+        }
+        // If this item is already selected, deselect it
+        if (this.selectedIds.includes(id)) {
+            this.selectedIds = this.selectedIds.filter(i => i !== id);
+        }
+        // If there are other selected items, add this to selection
+        else if (this.selectedIds.length > 0) {
+            this.selectedIds.push(id);
+        }
+        // No selection mode - go to detail
+        else {
+            window.location.href = detailUrl;
+        }
+    },
+    clearSelection() {
+        this.selectedIds = [];
     },
     async bulkDelete() {
         if (this.selectedIds.length === 0) return;
@@ -249,9 +313,31 @@
     </div>
 
     <!-- Mobile Card View -->
-    <div class="md:hidden space-y-3">
+    <div class="md:hidden space-y-3" @click.self="clearSelection()">
         @forelse($warga as $w)
-        <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-4">
+        <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-4 relative cursor-pointer select-none"
+             @if(Auth::user()->canManageWarga())
+             @mousedown.prevent="startPress({{ $w->id }}, '{{ route('warga.show', $w) }}')"
+             @mouseup="endPress({{ $w->id }}, '{{ route('warga.show', $w) }}')"
+             @mouseleave="cancelPress()"
+             @touchstart.prevent="startPress({{ $w->id }}, '{{ route('warga.show', $w) }}')"
+             @touchend.prevent="endPress({{ $w->id }}, '{{ route('warga.show', $w) }}')"
+             @touchcancel="cancelPress()"
+             @endif
+             :class="{ 'ring-2 ring-blue-500 bg-blue-50/30': selectedIds.includes({{ $w->id }}) }">
+
+            <!-- Long Press Progress Indicator -->
+            @if(Auth::user()->canManageWarga())
+            <div x-show="isPressing && pressingId === {{ $w->id }}" x-transition
+                 class="absolute top-0 left-0 h-1 bg-blue-500 z-20 transition-all rounded-tl-xl"
+                 :style="'width: ' + pressProgress + '%'"></div>
+
+            <!-- Selected Indicator Badge -->
+            <div x-show="selectedIds.includes({{ $w->id }})" x-transition
+                 class="absolute top-0 right-0 z-10 bg-blue-600 text-white px-3 py-1 rounded-bl-xl shadow-sm">
+                <i class="fas fa-check text-xs"></i>
+            </div>
+            @endif
             <div class="flex items-start justify-between">
                 <div class="flex items-center space-x-3">
                     @if($w->foto)

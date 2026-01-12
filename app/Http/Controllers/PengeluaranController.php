@@ -59,8 +59,10 @@ class PengeluaranController extends Controller
         $validated['user_id'] = auth()->id();
 
         if ($request->hasFile('bukti_foto')) {
-            $path = $request->file('bukti_foto')->store('bukti_pengeluaran', 'public');
-            $validated['bukti_foto'] = $path;
+            $file = $request->file('bukti_foto');
+            $filename = time() . '_' . $file->getClientOriginalName();
+            $file->move(public_path('uploads/bukti_pengeluaran'), $filename);
+            $validated['bukti_foto'] = 'uploads/bukti_pengeluaran/' . $filename;
         }
 
         Pengeluaran::create($validated);
@@ -71,6 +73,11 @@ class PengeluaranController extends Controller
     public function edit(Pengeluaran $pengeluaran)
     {
         return view('admin.pengeluaran.edit', compact('pengeluaran'));
+    }
+
+    public function show(Pengeluaran $pengeluaran)
+    {
+        return view('admin.pengeluaran.show', compact('pengeluaran'));
     }
 
     public function update(Request $request, Pengeluaran $pengeluaran)
@@ -90,12 +97,14 @@ class PengeluaranController extends Controller
 
         if ($request->hasFile('bukti_foto')) {
             // Delete old file
-            if ($pengeluaran->bukti_foto) {
-                Storage::disk('public')->delete($pengeluaran->bukti_foto);
+            if ($pengeluaran->bukti_foto && file_exists(public_path($pengeluaran->bukti_foto))) {
+                unlink(public_path($pengeluaran->bukti_foto));
             }
 
-            $path = $request->file('bukti_foto')->store('bukti_pengeluaran', 'public');
-            $validated['bukti_foto'] = $path;
+            $file = $request->file('bukti_foto');
+            $filename = time() . '_' . $file->getClientOriginalName();
+            $file->move(public_path('uploads/bukti_pengeluaran'), $filename);
+            $validated['bukti_foto'] = 'uploads/bukti_pengeluaran/' . $filename;
         }
 
         $pengeluaran->update($validated);
@@ -105,8 +114,8 @@ class PengeluaranController extends Controller
 
     public function destroy(Pengeluaran $pengeluaran)
     {
-        if ($pengeluaran->bukti_foto) {
-            Storage::disk('public')->delete($pengeluaran->bukti_foto);
+        if ($pengeluaran->bukti_foto && file_exists(public_path($pengeluaran->bukti_foto))) {
+            unlink(public_path($pengeluaran->bukti_foto));
         }
 
         $pengeluaran->delete();
@@ -123,8 +132,8 @@ class PengeluaranController extends Controller
 
         $pengeluarans = Pengeluaran::whereIn('id', $validated['ids'])->get();
         foreach ($pengeluarans as $pengeluaran) {
-            if ($pengeluaran->bukti_foto) {
-                Storage::disk('public')->delete($pengeluaran->bukti_foto);
+            if ($pengeluaran->bukti_foto && file_exists(public_path($pengeluaran->bukti_foto))) {
+                unlink(public_path($pengeluaran->bukti_foto));
             }
             $pengeluaran->delete();
         }

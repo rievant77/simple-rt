@@ -94,7 +94,10 @@ class WargaController extends Controller
         ]);
 
         if ($request->hasFile('foto')) {
-            $validated['foto'] = $request->file('foto')->store('warga', 'public');
+            $file = $request->file('foto');
+            $filename = time() . '_' . $file->getClientOriginalName();
+            $file->move(public_path('uploads/warga'), $filename);
+            $validated['foto'] = 'uploads/warga/' . $filename;
         }
 
         $validated['is_kepala_keluarga'] = $request->boolean('is_kepala_keluarga');
@@ -147,10 +150,13 @@ class WargaController extends Controller
 
         if ($request->hasFile('foto')) {
             // Delete old photo
-            if ($warga->foto) {
-                Storage::disk('public')->delete($warga->foto);
+            if ($warga->foto && file_exists(public_path($warga->foto))) {
+                unlink(public_path($warga->foto));
             }
-            $validated['foto'] = $request->file('foto')->store('warga', 'public');
+            $file = $request->file('foto');
+            $filename = time() . '_' . $file->getClientOriginalName();
+            $file->move(public_path('uploads/warga'), $filename);
+            $validated['foto'] = 'uploads/warga/' . $filename;
         }
 
         $validated['is_kepala_keluarga'] = $request->boolean('is_kepala_keluarga');
@@ -164,8 +170,8 @@ class WargaController extends Controller
 
     public function destroy(Warga $warga)
     {
-        if ($warga->foto) {
-            Storage::disk('public')->delete($warga->foto);
+        if ($warga->foto && file_exists(public_path($warga->foto))) {
+            unlink(public_path($warga->foto));
         }
         $warga->delete();
         return redirect()->route('warga.index')->with('success', 'Data warga berhasil dihapus.');
@@ -180,8 +186,8 @@ class WargaController extends Controller
 
         $wargas = Warga::whereIn('id', $validated['ids'])->get();
         foreach ($wargas as $warga) {
-            if ($warga->foto) {
-                Storage::disk('public')->delete($warga->foto);
+            if ($warga->foto && file_exists(public_path($warga->foto))) {
+                unlink(public_path($warga->foto));
             }
             $warga->delete();
         }

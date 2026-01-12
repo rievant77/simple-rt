@@ -14,6 +14,11 @@
 <div x-data="{
     selectedIds: [],
     allIds: @json($kartuKeluarga->pluck('id')),
+    pressTimer: null,
+    isPressing: false,
+    pressProgress: 0,
+    pressingId: null,
+    justSelected: false,
     get allSelected() { return this.allIds.length > 0 && this.selectedIds.length === this.allIds.length },
     toggleAll() {
         if (this.allSelected) {
@@ -28,6 +33,64 @@
         } else {
             this.selectedIds.push(id);
         }
+    },
+    startPress(id, detailUrl) {
+        this.isPressing = true;
+        this.pressingId = id;
+        this.pressProgress = 0;
+        this.justSelected = false;
+        this.pressStartTime = Date.now();
+        this.currentDetailUrl = detailUrl;
+        const animate = () => {
+            if (!this.isPressing) return;
+            const elapsed = Date.now() - this.pressStartTime;
+            this.pressProgress = Math.min((elapsed / 400) * 100, 100);
+            if (elapsed >= 400) {
+                this.toggleItem(id);
+                this.justSelected = true;
+                this.cancelPress();
+            } else {
+                requestAnimationFrame(animate);
+            }
+        };
+        requestAnimationFrame(animate);
+    },
+    endPress(id, detailUrl) {
+        const elapsed = Date.now() - this.pressStartTime;
+        const wasShortTap = elapsed < 400 && this.isPressing;
+        this.cancelPress();
+
+        // If it was a short tap, handle as click
+        if (wasShortTap) {
+            this.handleClick(id, detailUrl);
+        }
+    },
+    cancelPress() {
+        this.isPressing = false;
+        this.pressProgress = 0;
+        this.pressingId = null;
+    },
+    handleClick(id, detailUrl) {
+        // Skip if just selected via long press
+        if (this.justSelected) {
+            this.justSelected = false;
+            return;
+        }
+        // If this item is already selected, deselect it
+        if (this.selectedIds.includes(id)) {
+            this.selectedIds = this.selectedIds.filter(i => i !== id);
+        }
+        // If there are other selected items, add this to selection
+        else if (this.selectedIds.length > 0) {
+            this.selectedIds.push(id);
+        }
+        // No selection mode - go to detail
+        else {
+            window.location.href = detailUrl;
+        }
+    },
+    clearSelection() {
+        this.selectedIds = [];
     },
     async bulkDelete() {
         if (this.selectedIds.length === 0) return;
@@ -58,7 +121,7 @@
     }
 }">
     <!-- Toolbar (Unified Search, Sort, Select All) -->
-    <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-4 mb-6 sticky top-0 z-40">
+    <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-4 mb-6 sticky top-0 z-40" @click.self="clearSelection()">
         <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
             <!-- Left Side: Select All & Search -->
             <div class="flex flex-col sm:flex-row gap-4 flex-1">
@@ -151,13 +214,27 @@
     <!-- Removed old bulk select toggle since it's now in the toolbar -->
 
     <!-- KK Cards Grid -->
-    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4" @click.self="clearSelection()">
         @forelse($kartuKeluarga as $kk)
-        <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden hover:shadow-md transition relative cursor-pointer"
+        <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden hover:shadow-md transition relative cursor-pointer select-none"
              @if(Auth::user()->canManageWarga())
-             @click="toggleItem({{ $kk->id }})"
+             @mousedown.prevent="startPress({{ $kk->id }}, '{{ route('kk.show', $kk) }}')"
+             @mouseup="endPress({{ $kk->id }}, '{{ route('kk.show', $kk) }}')"
+             @mouseleave="cancelPress()"
+             @touchstart.prevent="startPress({{ $kk->id }}, '{{ route('kk.show', $kk) }}')"
+             @touchend.prevent="endPress({{ $kk->id }}, '{{ route('kk.show', $kk) }}')"
+             @touchcancel="cancelPress()"
+             @else
+             @click="window.location.href='{{ route('kk.show', $kk) }}'"
              @endif
              :class="{ 'ring-2 ring-blue-500 bg-blue-50/30': selectedIds.includes({{ $kk->id }}) }">
+
+            <!-- Long Press Progress Indicator -->
+            @if(Auth::user()->canManageWarga())
+            <div x-show="isPressing && pressingId === {{ $kk->id }}" x-transition
+                 class="absolute top-0 left-0 h-1 bg-blue-500 z-20 transition-all"
+                 :style="'width: ' + pressProgress + '%'"></div>
+            @endif
 
             <!-- Selected Indicator Badge -->
             <div x-show="selectedIds.includes({{ $kk->id }})" x-transition
@@ -196,14 +273,14 @@
 
             <div class="px-4 py-3 border-t border-gray-100 flex justify-between items-center bg-white/50">
                 <a href="{{ route('kk.show', $kk) }}" @click.stop class="text-sm font-medium text-blue-600 hover:text-blue-700 transition flex items-center gap-1 group">
+                    <i class="fas fa-eye"></i>
                     <span>Detail</span>
                     <i class="fas fa-arrow-right text-xs transform group-hover:translate-x-1 transition"></i>
                 </a>
                 @if(Auth::user()->canManageWarga())
-                <div class="flex space-x-2">
-                    <a href="{{ route('kk.edit', $kk) }}" @click.stop class="group flex items-center px-3 py-1.5 text-xs font-medium text-amber-600 bg-amber-50 hover:bg-amber-100 rounded-lg transition-colors" title="Edit Data">
-                        <i class="fas fa-edit mr-1.5"></i>
-                        Edit
+                <div class="flex items-center space-x-1">
+                    <a href="{{ route('kk.edit', $kk) }}" @click.stop class="p-2 text-yellow-600 hover:text-yellow-700" title="Edit">
+                        <i class="fas fa-edit"></i>
                     </a>
                     <form action="{{ route('kk.destroy', $kk) }}" method="POST" class="inline"
                           data-confirm-delete="true"
@@ -211,9 +288,8 @@
                           data-text="KK No {{ $kk->no_kk }} beserta seluruh anggota keluarga akan dihapus permanen.">
                         @csrf
                         @method('DELETE')
-                        <button type="submit" @click.stop class="group flex items-center px-3 py-1.5 text-xs font-medium text-red-600 bg-red-50 hover:bg-red-100 rounded-lg transition-colors" title="Hapus Data">
-                            <i class="fas fa-trash mr-1.5"></i>
-                            Hapus
+                        <button type="submit" @click.stop class="p-2 text-red-500 hover:text-red-700" title="Hapus">
+                            <i class="fas fa-trash"></i>
                         </button>
                     </form>
                 </div>

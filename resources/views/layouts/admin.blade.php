@@ -9,7 +9,7 @@
 
         <!-- Favicon -->
         @if(!empty($app_settings['app_favicon']))
-            <link rel="icon" type="image/png" href="{{ asset('uploads/' . $app_settings['app_favicon']) }}">
+            <link rel="icon" type="image/png" href="{{ asset($app_settings['app_favicon']) }}">
         @endif
 
         <!-- PWA -->
@@ -47,23 +47,69 @@
             }
 
             /* Select2 Modernization */
+            .select2-container {
+                width: 100% !important;
+            }
             .select2-container .select2-selection--single {
                 height: 46px !important;
                 border: 1px solid #e2e8f0 !important;
-                border-radius: 0.75rem !important; /* rounded-xl */
+                border-radius: 0.75rem !important;
                 background-color: #f8fafc !important;
                 display: flex !important;
                 align-items: center !important;
                 padding-left: 1rem !important;
                 transition: all 0.2s;
             }
-            .select2-container--default .select2-selection--single:focus {
-                border-color: #6366f1 !important;
-                box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
+            .select2-container--default .select2-selection--single .select2-selection__rendered {
+                line-height: 44px !important;
+                font-size: 1rem !important;
+                color: #374151 !important;
+                padding-left: 0 !important;
+            }
+            .select2-container--default .select2-selection--single .select2-selection__placeholder {
+                color: #9ca3af !important;
+            }
+            .select2-container--default .select2-selection--single:focus,
+            .select2-container--default.select2-container--focus .select2-selection--single {
+                border-color: #3b82f6 !important;
+                box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1) !important;
+                outline: none !important;
             }
             .select2-container--default .select2-selection--single .select2-selection__arrow {
                 height: 44px !important;
-                right: 8px !important;
+                right: 12px !important;
+            }
+            .select2-dropdown {
+                border-radius: 0.75rem !important;
+                border-color: #e2e8f0 !important;
+                box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05) !important;
+                margin-top: 4px !important;
+            }
+            .select2-results__option {
+                padding: 10px 16px !important;
+                font-size: 0.95rem !important;
+            }
+            .select2-container--default .select2-results__option--highlighted[aria-selected] {
+                background-color: #3b82f6 !important;
+            }
+            .select2-search--dropdown .select2-search__field {
+                border-radius: 0.5rem !important;
+                border-color: #e2e8f0 !important;
+                padding: 10px 12px !important;
+                font-size: 0.95rem !important;
+            }
+            /* Mobile select2 */
+            @media (max-width: 768px) {
+                .select2-container .select2-selection--single {
+                    height: 50px !important;
+                }
+                .select2-container--default .select2-selection--single .select2-selection__rendered {
+                    line-height: 48px !important;
+                    font-size: 1rem !important;
+                }
+                .select2-container--default .select2-selection--single .select2-selection__arrow {
+                    height: 48px !important;
+                }
             }
 
             /* Form Inputs */

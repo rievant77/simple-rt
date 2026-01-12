@@ -59,8 +59,8 @@
                 </a>
 
                 @if(Auth::user()->canManageKeuangan())
-                <div class="flex space-x-2">
-                    <a href="{{ route('kas-kegiatan.edit', $k) }}" class="text-gray-400 hover:text-yellow-600" title="Edit">
+                <div class="flex items-center space-x-1">
+                    <a href="{{ route('kas-kegiatan.edit', $k) }}" class="p-2 text-yellow-600 hover:text-yellow-700" title="Edit">
                         <i class="fas fa-edit"></i>
                     </a>
                     <form action="{{ route('kas-kegiatan.destroy', $k) }}" method="POST" class="inline"
@@ -69,7 +69,7 @@
                           data-text="Kegiatan '{{ $k->nama_kegiatan }}' dan seluruh transaksinya akan dihapus.">
                         @csrf
                         @method('DELETE')
-                        <button type="submit" class="text-gray-400 hover:text-red-600" title="Hapus">
+                        <button type="submit" class="p-2 text-red-500 hover:text-red-700" title="Hapus">
                             <i class="fas fa-trash"></i>
                         </button>
                     </form>

@@ -10,11 +10,12 @@ class Pengeluaran extends Model
     protected $table = 'pengeluaran';
 
     protected $fillable = [
+        'judul',
         'tanggal',
         'keterangan',
         'nominal',
         'kategori',
-        'bukti',
+        'bukti_foto',
         'user_id',
     ];
 

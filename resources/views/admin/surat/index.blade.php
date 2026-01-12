@@ -160,8 +160,8 @@
                             @endif
                         </td>
                         <td class="px-4 py-3 text-center">
-                            <div class="flex items-center justify-center space-x-2">
-                                <a href="{{ route('surat.show', $s) }}" class="text-blue-600 hover:text-blue-900" title="Lihat">
+                            <div class="flex items-center justify-center space-x-1">
+                                <a href="{{ route('surat.show', $s) }}" class="p-2 text-blue-600 hover:text-blue-700" title="Lihat">
                                     <i class="fas fa-eye"></i>
                                 </a>
                                 @if(Auth::user()->canManageSurat())
@@ -171,7 +171,7 @@
                                       data-text="Surat nomor {{ $s->nomor_surat }} akan dihapus.">
                                     @csrf
                                     @method('DELETE')
-                                    <button type="submit" class="text-gray-400 hover:text-red-600" title="Hapus">
+                                    <button type="submit" class="p-2 text-red-500 hover:text-red-700" title="Hapus">
                                         <i class="fas fa-trash"></i>
                                     </button>
                                 </form>

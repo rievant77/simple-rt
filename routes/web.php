@@ -61,6 +61,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
         // Sensus
         Route::resource('sensus', SensusController::class);
+        Route::post('sensus/bulk-destroy', [SensusController::class, 'bulkDestroy'])->name('sensus.bulkDestroy');
 
         // DPT
         Route::get('/dpt', [DptController::class, 'index'])->name('dpt.index');
@@ -70,6 +71,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         // Bantuan Sosial
         Route::resource('bantuan', BantuanController::class);
         Route::get('bantuan-export', [BantuanController::class, 'export'])->name('bantuan.export');
+        Route::post('bantuan/bulk-destroy', [BantuanController::class, 'bulkDestroy'])->name('bantuan.bulkDestroy');
 
         // Master Jenis Bantuan
         Route::resource('jenis-bantuan', \App\Http\Controllers\JenisBantuanController::class);

@@ -3,15 +3,21 @@
     <!-- Logo -->
     <div class="flex items-center gap-3 h-20 px-6 border-b border-gray-100/50">
         @if(!empty($app_settings['app_logo_sidebar']))
-            <img src="{{ asset('uploads/' . $app_settings['app_logo_sidebar']) }}" alt="Logo" class="h-10 w-10 rounded-xl bg-indigo-50 p-1 object-contain">
+            <img src="{{ asset($app_settings['app_logo_sidebar']) }}" alt="Logo"
+                 class="h-10 w-10 rounded-xl bg-indigo-50 p-1 object-contain"
+                 onerror="this.onerror=null; this.parentElement.innerHTML='<div class=\'h-10 w-10 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center\'><i class=\'fas fa-building text-white\'></i></div>'">
             <div>
                 <p class="text-sm font-bold text-gray-900 tracking-tight">{{ $app_settings['app_alias'] ?? 'SI-RT' }}</p>
                 <p class="text-[10px] text-gray-500 font-medium uppercase tracking-wider">Dashboard RT</p>
             </div>
-        @elseif(!empty($app_settings['app_alias']))
-            <span class="text-xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-indigo-600 to-violet-600">{{ $app_settings['app_alias'] }}</span>
         @else
-            <span class="text-xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-indigo-600 to-violet-600">SI-RT</span>
+            <div class="h-10 w-10 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center">
+                <i class="fas fa-building text-white"></i>
+            </div>
+            <div>
+                <p class="text-sm font-bold text-gray-900 tracking-tight">{{ $app_settings['app_alias'] ?? 'SI-RT' }}</p>
+                <p class="text-[10px] text-gray-500 font-medium uppercase tracking-wider">Dashboard RT</p>
+            </div>
         @endif
     </div>
 

@@ -14,6 +14,11 @@
 <div x-data="{
     selectedIds: [],
     allIds: @json($pengeluaran->pluck('id')),
+    pressTimer: null,
+    isPressing: false,
+    pressProgress: 0,
+    pressingId: null,
+    justSelected: false,
     get allSelected() { return this.allIds.length > 0 && this.selectedIds.length === this.allIds.length },
     toggleAll() {
         if (this.allSelected) {
@@ -28,6 +33,64 @@
         } else {
             this.selectedIds.push(id);
         }
+    },
+    startPress(id, detailUrl) {
+        this.isPressing = true;
+        this.pressingId = id;
+        this.pressProgress = 0;
+        this.justSelected = false;
+        this.pressStartTime = Date.now();
+        this.currentDetailUrl = detailUrl;
+        const animate = () => {
+            if (!this.isPressing) return;
+            const elapsed = Date.now() - this.pressStartTime;
+            this.pressProgress = Math.min((elapsed / 400) * 100, 100);
+            if (elapsed >= 400) {
+                this.toggleItem(id);
+                this.justSelected = true;
+                this.cancelPress();
+            } else {
+                requestAnimationFrame(animate);
+            }
+        };
+        requestAnimationFrame(animate);
+    },
+    endPress(id, detailUrl) {
+        const elapsed = Date.now() - this.pressStartTime;
+        const wasShortTap = elapsed < 400 && this.isPressing;
+        this.cancelPress();
+
+        // If it was a short tap, handle as click
+        if (wasShortTap) {
+            this.handleClick(id, detailUrl);
+        }
+    },
+    cancelPress() {
+        this.isPressing = false;
+        this.pressProgress = 0;
+        this.pressingId = null;
+    },
+    handleClick(id, detailUrl) {
+        // Skip if just selected via long press
+        if (this.justSelected) {
+            this.justSelected = false;
+            return;
+        }
+        // If this item is already selected, deselect it
+        if (this.selectedIds.includes(id)) {
+            this.selectedIds = this.selectedIds.filter(i => i !== id);
+        }
+        // If there are other selected items, add this to selection
+        else if (this.selectedIds.length > 0) {
+            this.selectedIds.push(id);
+        }
+        // No selection mode - go to detail
+        else {
+            window.location.href = detailUrl;
+        }
+    },
+    clearSelection() {
+        this.selectedIds = [];
     },
     async bulkDelete() {
         if (this.selectedIds.length === 0) return;
@@ -133,22 +196,42 @@
     @endif
 
     <!-- Data List -->
-    <div class="space-y-4">
+    <div class="space-y-4" @click.self="clearSelection()">
         @forelse($pengeluaran as $item)
-        <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-4 transition hover:shadow-md relative" :class="{ 'ring-2 ring-blue-500': selectedIds.includes({{ $item->id }}) }">
+        <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-4 transition hover:shadow-md relative cursor-pointer select-none"
+             @if(Auth::user()->canManageKeuangan())
+             @mousedown.prevent="startPress({{ $item->id }}, '{{ route('pengeluaran.show', $item) }}')"
+             @mouseup="endPress({{ $item->id }}, '{{ route('pengeluaran.show', $item) }}')"
+             @mouseleave="cancelPress()"
+             @touchstart.prevent="startPress({{ $item->id }}, '{{ route('pengeluaran.show', $item) }}')"
+             @touchend.prevent="endPress({{ $item->id }}, '{{ route('pengeluaran.show', $item) }}')"
+             @touchcancel="cancelPress()"
+             @else
+             @click="window.location.href='{{ route('pengeluaran.show', $item) }}'"
+             @endif
+             :class="{ 'ring-2 ring-blue-500 bg-blue-50/30': selectedIds.includes({{ $item->id }}) }">
+
+            <!-- Long Press Progress Indicator -->
             @if(Auth::user()->canManageKeuangan())
-            <div class="absolute top-4 right-4 z-10">
-                <input type="checkbox" :checked="selectedIds.includes({{ $item->id }})"
-                       @click.stop="toggleItem({{ $item->id }})"
-                       class="w-5 h-5 text-blue-600 border-gray-300 rounded focus:ring-blue-500 bg-white">
+            <div x-show="isPressing && pressingId === {{ $item->id }}" x-transition
+                 class="absolute top-0 left-0 h-1 bg-blue-500 z-20 transition-all rounded-tl-xl"
+                 :style="'width: ' + pressProgress + '%'"></div>
+            @endif
+
+            <!-- Selected Indicator Badge -->
+            @if(Auth::user()->canManageKeuangan())
+            <div x-show="selectedIds.includes({{ $item->id }})" x-transition
+                 class="absolute top-0 right-0 z-10 bg-blue-600 text-white px-3 py-1 rounded-bl-xl shadow-sm">
+                <i class="fas fa-check text-xs"></i>
             </div>
             @endif
+
             <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <!-- Left: Info -->
                 <div class="flex items-start space-x-4">
                     <div class="flex-shrink-0">
                         @if($item->bukti_foto)
-                            <img src="{{ Storage::url($item->bukti_foto) }}" alt="Bukti" class="w-16 h-16 object-cover rounded-lg border border-gray-200 cursor-pointer" onclick="window.open(this.src)">
+                            <img src="{{ asset($item->bukti_foto) }}" alt="Bukti" class="w-16 h-16 object-cover rounded-lg border border-gray-200 cursor-pointer" @click.stop="window.open('{{ asset($item->bukti_foto) }}')">
                         @else
                             <div class="w-16 h-16 bg-gray-100 rounded-lg flex items-center justify-center border border-gray-200 text-gray-400">
                                 <i class="fas fa-image"></i>
@@ -172,12 +255,15 @@
                 <div class="flex flex-col md:items-end gap-2">
                     <span class="text-lg font-bold text-red-600">Rp {{ number_format($item->nominal, 0, ',', '.') }}</span>
 
-                    @if(Auth::user()->canManageKeuangan())
                     <div class="flex items-center space-x-2">
-                        <a href="{{ route('pengeluaran.edit', $item) }}" class="px-3 py-1 bg-yellow-50 text-yellow-600 rounded-lg text-sm hover:bg-yellow-100">
+                        <a href="{{ route('pengeluaran.show', $item) }}" @click.stop class="px-3 py-1 bg-blue-50 text-blue-600 rounded-lg text-sm hover:bg-blue-100">
+                            Detail
+                        </a>
+                        @if(Auth::user()->canManageKeuangan())
+                        <a href="{{ route('pengeluaran.edit', $item) }}" @click.stop class="px-3 py-1 bg-yellow-50 text-yellow-600 rounded-lg text-sm hover:bg-yellow-100">
                             Edit
                         </a>
-                        <form action="{{ route('pengeluaran.destroy', $item) }}" method="POST"
+                        <form action="{{ route('pengeluaran.destroy', $item) }}" method="POST" @click.stop
                               data-confirm-delete="true"
                               data-title="Hapus Pengeluaran?"
                               data-text="Pengeluaran sebesar Rp {{ number_format($item->nominal, 0, ',', '.') }} akan dihapus.">
@@ -187,8 +273,8 @@
                                 Hapus
                             </button>
                         </form>
+                        @endif
                     </div>
-                    @endif
                     <p class="text-xs text-gray-400">Oleh: {{ $item->user->name ?? 'System' }}</p>
                 </div>
             </div>

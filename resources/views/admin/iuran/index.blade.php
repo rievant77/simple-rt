@@ -208,9 +208,9 @@
                             @endif
                         </td>
                         <td class="px-4 py-3 text-sm">
-                            <div class="flex items-center space-x-3">
+                            <div class="flex items-center justify-center space-x-1">
                                 @if(Auth::user()->canManageKeuangan())
-                                <a href="{{ route('iuran.edit', $item) }}" class="text-blue-600 hover:text-blue-900" title="Edit">
+                                <a href="{{ route('iuran.edit', $item) }}" class="p-2 text-yellow-600 hover:text-yellow-700" title="Edit">
                                     <i class="fas fa-edit"></i>
                                 </a>
                                 <form action="{{ route('iuran.destroy', $item) }}" method="POST" class="inline"
@@ -219,7 +219,7 @@
                                       data-text="Data iuran ini akan dihapus permanen.">
                                     @csrf
                                     @method('DELETE')
-                                    <button type="submit" class="text-red-500 hover:text-red-700" title="Hapus">
+                                    <button type="submit" class="p-2 text-red-500 hover:text-red-700" title="Hapus">
                                         <i class="fas fa-trash"></i>
                                     </button>
                                 </form>
