@@ -16,6 +16,9 @@
             <link rel="icon" type="image/png" href="{{ asset('uploads/' . $app_settings['app_favicon']) }}">
         @endif
 
+        <!-- PWA -->
+        @include('layouts.partials.pwa-meta')
+
         <!-- Scripts -->
         @vite(['resources/css/app.css', 'resources/js/app.js'])
 

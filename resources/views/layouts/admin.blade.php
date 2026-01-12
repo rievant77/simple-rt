@@ -12,6 +12,9 @@
             <link rel="icon" type="image/png" href="{{ asset('uploads/' . $app_settings['app_favicon']) }}">
         @endif
 
+        <!-- PWA -->
+        @include('layouts.partials.pwa-meta')
+
         <!-- Fonts -->
         <link rel="preconnect" href="https://fonts.bunny.net">
         <link href="https://fonts.bunny.net/css?family=inter:400,500,600,700&display=swap" rel="stylesheet" />
