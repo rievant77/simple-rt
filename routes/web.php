@@ -108,6 +108,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::resource('surat', SuratController::class);
         Route::get('surat/{surat}/print', [SuratController::class, 'print'])->name('surat.print');
         Route::post('surat/bulk-destroy', [SuratController::class, 'bulkDestroy'])->name('surat.bulkDestroy');
+
+        // Template Daftar Hadir
+        Route::get('daftar-hadir', [\App\Http\Controllers\DaftarHadirController::class, 'index'])->name('daftar-hadir.index');
+        Route::post('daftar-hadir/generate', [\App\Http\Controllers\DaftarHadirController::class, 'generate'])->name('daftar-hadir.generate');
     });
 
     // Approve Surat - requires approve_surat permission
