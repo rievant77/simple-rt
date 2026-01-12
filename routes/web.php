@@ -59,6 +59,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('kk-template', [KartuKeluargaController::class, 'downloadTemplate'])->name('kk.template');
         Route::post('kk/bulk-destroy', [KartuKeluargaController::class, 'bulkDestroy'])->name('kk.bulkDestroy');
 
+        // Kelompok Rentan
+        Route::resource('kelompok-rentan', \App\Http\Controllers\KelompokRentanController::class);
+
         // Sensus
         Route::resource('sensus', SensusController::class);
         Route::post('sensus/bulk-destroy', [SensusController::class, 'bulkDestroy'])->name('sensus.bulkDestroy');

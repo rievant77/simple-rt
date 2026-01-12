@@ -59,6 +59,12 @@
             <i class="fas fa-clipboard-list text-lg {{ request()->routeIs('sensus.*') ? 'text-indigo-600' : 'text-gray-400 group-hover:text-gray-600' }}"></i>
             <span>Sensus & Mutasi</span>
         </a>
+
+        <a href="{{ route('kelompok-rentan.index') }}"
+           class="flex items-center gap-3 px-3 py-2 text-sm font-medium rounded-lg transition-all duration-200 group {{ request()->routeIs('kelompok-rentan.*') ? 'bg-indigo-50 text-indigo-600 shadow-sm shadow-indigo-100' : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900' }}">
+            <i class="fas fa-hands-holding-child text-lg {{ request()->routeIs('kelompok-rentan.*') ? 'text-indigo-600' : 'text-gray-400 group-hover:text-gray-600' }}"></i>
+            <span>Kelompok Rentan</span>
+        </a>
         @endif
 
         <!-- Keuangan Group -->
