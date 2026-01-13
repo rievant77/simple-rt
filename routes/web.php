@@ -41,6 +41,14 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::put('/settings', [\App\Http\Controllers\SettingController::class, 'update'])->name('settings.update');
     Route::delete('/settings/delete-logo', [\App\Http\Controllers\SettingController::class, 'deleteLogo'])->name('settings.delete-logo');
 
+    // Notifications - accessible by all authenticated users
+    Route::get('/notifications', [\App\Http\Controllers\NotificationController::class, 'index'])->name('notifications.index');
+    Route::get('/notifications/dropdown', [\App\Http\Controllers\NotificationController::class, 'dropdown'])->name('notifications.dropdown');
+    Route::post('/notifications/{notification}/read', [\App\Http\Controllers\NotificationController::class, 'markAsRead'])->name('notifications.read');
+    Route::post('/notifications/read-all', [\App\Http\Controllers\NotificationController::class, 'markAllAsRead'])->name('notifications.read-all');
+    Route::get('/notifications/unread-count', [\App\Http\Controllers\NotificationController::class, 'getUnreadCount'])->name('notifications.unread-count');
+    Route::delete('/notifications/{notification}', [\App\Http\Controllers\NotificationController::class, 'destroy'])->name('notifications.destroy');
+
     // =============================================
     // KEPENDUDUKAN - requires manage_warga permission
     // =============================================
@@ -113,6 +121,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::resource('surat', SuratController::class);
         Route::get('surat/{surat}/print', [SuratController::class, 'print'])->name('surat.print');
         Route::post('surat/bulk-destroy', [SuratController::class, 'bulkDestroy'])->name('surat.bulkDestroy');
+
+        // Template Berita Acara
+        Route::resource('template-berita-acara', \App\Http\Controllers\TemplateBeritaAcaraController::class);
+        Route::post('template-berita-acara/{templateBeritaAcara}/duplicate', [\App\Http\Controllers\TemplateBeritaAcaraController::class, 'duplicate'])->name('template-berita-acara.duplicate');
 
         // Template Daftar Hadir
         Route::get('daftar-hadir', [\App\Http\Controllers\DaftarHadirController::class, 'index'])->name('daftar-hadir.index');
