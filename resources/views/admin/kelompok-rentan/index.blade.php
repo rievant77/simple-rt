@@ -2,7 +2,7 @@
 
 @section('title', 'Kelompok Rentan')
 @section('header', 'Kelompok Rentan')
-@section('subheader', 'Data balita, ibu hamil, lansia, dan disabilitas')
+@section('subheader', 'Data balita, ibu hamil, lansia, disabilitas, dan janda/duda')
 
 @section('breadcrumb')
     <a href="{{ route('dashboard') }}" class="hover:text-blue-600">Dashboard</a>
@@ -13,7 +13,7 @@
 @section('content')
 <div x-data="{ activeTab: '{{ $tab }}' }">
     <!-- Summary Cards -->
-    <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4 mb-6">
         <button @click="activeTab = 'balita'"
                 :class="activeTab === 'balita' ? 'ring-2 ring-blue-500' : ''"
                 class="bg-white rounded-xl p-4 shadow-sm border border-gray-200 text-left hover:shadow-md transition">
@@ -66,6 +66,20 @@
                 </div>
                 <div class="w-12 h-12 bg-purple-100 rounded-full flex items-center justify-center">
                     <i class="fas fa-wheelchair text-purple-600 text-xl"></i>
+                </div>
+            </div>
+        </button>
+
+        <button @click="activeTab = 'janda_duda'"
+                :class="activeTab === 'janda_duda' ? 'ring-2 ring-gray-500' : ''"
+                class="bg-white rounded-xl p-4 shadow-sm border border-gray-200 text-left hover:shadow-md transition">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-2xl font-bold text-gray-600">{{ $counts['janda_duda'] ?? 0 }}</p>
+                    <p class="text-sm text-gray-600">Janda/Duda</p>
+                </div>
+                <div class="w-12 h-12 bg-gray-100 rounded-full flex items-center justify-center">
+                    <i class="fas fa-heart-crack text-gray-600 text-xl"></i>
                 </div>
             </div>
         </button>
@@ -338,6 +352,49 @@
         <div class="text-center py-10 bg-white rounded-lg border border-gray-200 border-dashed">
             <i class="fas fa-wheelchair text-4xl text-gray-300 mb-2"></i>
             <p class="text-gray-500">Belum ada data disabilitas.</p>
+        </div>
+        @endif
+    </div>
+
+    <!-- Tab: Janda/Duda -->
+    <div x-show="activeTab === 'janda_duda'" x-cloak>
+        <div class="flex items-center justify-between mb-4">
+            <h2 class="text-lg font-bold text-gray-900">
+                <i class="fas fa-heart-crack text-gray-600 mr-2"></i>Data Janda/Duda
+            </h2>
+        </div>
+
+        <div class="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
+            @foreach($jandaDudaWarga ?? [] as $w)
+            <div class="border border-gray-200 bg-white rounded-lg p-3 hover:shadow-md transition">
+                <div class="flex items-start justify-between">
+                    <div>
+                        <div class="flex items-center gap-2 mb-1">
+                            <h3 class="font-semibold text-gray-900">{{ $w->nama }}</h3>
+                            <span class="px-2 py-0.5 bg-gray-100 text-gray-800 text-[10px] font-bold uppercase rounded-full tracking-wider">Janda/Duda</span>
+                        </div>
+                        <p class="text-sm text-gray-600">
+                            <i class="fas fa-venus-mars w-4 text-gray-400"></i> {{ $w->jenis_kelamin === 'L' ? 'Duda' : 'Janda' }}
+                            <span class="font-semibold">({{ $w->usia }} th)</span>
+                        </p>
+                        <p class="text-xs text-gray-500 mt-1 truncate max-w-xs" title="{{ $w->alamat }}">
+                            <i class="fas fa-map-marker-alt w-4 text-gray-400"></i> {{ $w->alamat ?? '-' }}
+                        </p>
+                    </div>
+                    <div class="flex space-x-1">
+                        <a href="{{ route('warga.show', $w) }}" class="p-2 text-blue-600 hover:text-blue-700 bg-gray-50 rounded-lg" title="Detail Warga">
+                            <i class="fas fa-eye"></i>
+                        </a>
+                    </div>
+                </div>
+            </div>
+            @endforeach
+        </div>
+
+        @if(empty($jandaDudaWarga) || $jandaDudaWarga->isEmpty())
+        <div class="text-center py-10 bg-white rounded-lg border border-gray-200 border-dashed">
+            <i class="fas fa-heart-crack text-4xl text-gray-300 mb-2"></i>
+            <p class="text-gray-500">Belum ada data janda/duda.</p>
         </div>
         @endif
     </div>

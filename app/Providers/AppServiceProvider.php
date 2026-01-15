@@ -3,6 +3,21 @@
 namespace App\Providers;
 
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Support\Facades\Gate;
+use App\Models\Warga;
+use App\Models\KartuKeluarga;
+use App\Models\Iuran;
+use App\Models\Pengeluaran;
+use App\Models\Surat;
+use App\Models\Bantuan;
+use App\Models\User;
+use App\Policies\WargaPolicy;
+use App\Policies\KartuKeluargaPolicy;
+use App\Policies\IuranPolicy;
+use App\Policies\PengeluaranPolicy;
+use App\Policies\SuratPolicy;
+use App\Policies\BantuanPolicy;
+use App\Policies\UserPolicy;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -22,6 +37,15 @@ class AppServiceProvider extends ServiceProvider
         config(['app.locale' => 'id']);
         \Carbon\Carbon::setLocale('id');
         date_default_timezone_set('Asia/Jakarta');
+
+        // Register Policies
+        Gate::policy(Warga::class, WargaPolicy::class);
+        Gate::policy(KartuKeluarga::class, KartuKeluargaPolicy::class);
+        Gate::policy(Iuran::class, IuranPolicy::class);
+        Gate::policy(Pengeluaran::class, PengeluaranPolicy::class);
+        Gate::policy(Surat::class, SuratPolicy::class);
+        Gate::policy(Bantuan::class, BantuanPolicy::class);
+        Gate::policy(User::class, UserPolicy::class);
 
         try {
             // Share settings globally

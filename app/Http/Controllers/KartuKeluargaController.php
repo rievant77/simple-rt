@@ -3,8 +3,10 @@
 namespace App\Http\Controllers;
 
 use App\Models\KartuKeluarga;
-use App\Models\Warga;
+use App\Http\Requests\KartuKeluargaStoreRequest;
+use App\Http\Requests\KartuKeluargaUpdateRequest;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 
 class KartuKeluargaController extends Controller
 {
@@ -23,7 +25,6 @@ class KartuKeluargaController extends Controller
             });
         }
 
-        // Sorting
         $sort = $request->get('sort', 'no_kk');
         $order = $request->get('order', 'asc');
         $allowedSorts = ['no_kk', 'alamat', 'rt', 'rw', 'created_at'];
@@ -44,22 +45,15 @@ class KartuKeluargaController extends Controller
         return view('admin.kk.create');
     }
 
-    public function store(Request $request)
+    public function store(KartuKeluargaStoreRequest $request)
     {
-        $validated = $request->validate([
-            'no_kk' => 'required|string|size:16|unique:kartu_keluarga,no_kk',
-            'alamat' => 'required|string|max:255',
-            'rt' => 'required|string|max:3',
-            'rw' => 'required|string|max:3',
-            'kelurahan' => 'nullable|string|max:100',
-            'kecamatan' => 'nullable|string|max:100',
-            'kota' => 'nullable|string|max:100',
-            'provinsi' => 'nullable|string|max:100',
-        ]);
-
-        KartuKeluarga::create($validated);
-
-        return redirect()->route('kk.index')->with('success', 'Kartu Keluarga berhasil ditambahkan.');
+        try {
+            KartuKeluarga::create($request->validated());
+            return redirect()->route('kk.index')->with('success', 'Kartu Keluarga berhasil ditambahkan.');
+        } catch (\Exception $e) {
+            Log::error('Error storing KK: ' . $e->getMessage());
+            return back()->withInput()->with('error', 'Terjadi kesalahan saat menyimpan data Kartu Keluarga.');
+        }
     }
 
     public function show(KartuKeluarga $kk)
@@ -73,48 +67,56 @@ class KartuKeluargaController extends Controller
         return view('admin.kk.edit', compact('kk'));
     }
 
-    public function update(Request $request, KartuKeluarga $kk)
+    public function update(KartuKeluargaUpdateRequest $request, KartuKeluarga $kk)
     {
-        $validated = $request->validate([
-            'no_kk' => 'required|string|size:16|unique:kartu_keluarga,no_kk,' . $kk->id,
-            'alamat' => 'required|string|max:255',
-            'rt' => 'required|string|max:3',
-            'rw' => 'required|string|max:3',
-            'kelurahan' => 'nullable|string|max:100',
-            'kecamatan' => 'nullable|string|max:100',
-            'kota' => 'nullable|string|max:100',
-            'provinsi' => 'nullable|string|max:100',
-        ]);
-
-        $kk->update($validated);
-
-        return redirect()->route('kk.index')->with('success', 'Kartu Keluarga berhasil diperbarui.');
+        try {
+            $kk->update($request->validated());
+            return redirect()->route('kk.index')->with('success', 'Kartu Keluarga berhasil diperbarui.');
+        } catch (\Exception $e) {
+            Log::error('Error updating KK: ' . $e->getMessage());
+            return back()->withInput()->with('error', 'Terjadi kesalahan saat memperbarui data Kartu Keluarga.');
+        }
     }
 
     public function destroy(KartuKeluarga $kk)
     {
-        $kk->delete();
-        return redirect()->route('kk.index')->with('success', 'Kartu Keluarga berhasil dihapus.');
+        try {
+            $kk->delete();
+            return redirect()->route('kk.index')->with('success', 'Kartu Keluarga berhasil dihapus.');
+        } catch (\Exception $e) {
+            Log::error('Error deleting KK: ' . $e->getMessage());
+            return back()->with('error', 'Terjadi kesalahan saat menghapus data Kartu Keluarga.');
+        }
     }
 
     public function bulkDestroy(Request $request)
     {
-        $validated = $request->validate([
-            'ids' => 'required|array',
-            'ids.*' => 'exists:kartu_keluarga,id',
-        ]);
+        try {
+            $validated = $request->validate([
+                'ids' => 'required|array',
+                'ids.*' => 'exists:kartu_keluarga,id',
+            ]);
 
-        KartuKeluarga::whereIn('id', $validated['ids'])->delete();
+            KartuKeluarga::whereIn('id', $validated['ids'])->delete();
 
-        return response()->json(['success' => true, 'message' => count($validated['ids']) . ' data KK berhasil dihapus.']);
+            return response()->json(['success' => true, 'message' => count($validated['ids']) . ' data KK berhasil dihapus.']);
+        } catch (\Exception $e) {
+            Log::error('Error bulk deleting KK: ' . $e->getMessage());
+            return response()->json(['success' => false, 'message' => 'Terjadi kesalahan saat menghapus data.'], 500);
+        }
     }
 
     public function export()
     {
-        return \Maatwebsite\Excel\Facades\Excel::download(
-            new \App\Exports\KartuKeluargaExport,
-            'data-kk-' . date('Y-m-d') . '.xlsx'
-        );
+        try {
+            return \Maatwebsite\Excel\Facades\Excel::download(
+                new \App\Exports\KartuKeluargaExport,
+                'data-kk-' . date('Y-m-d') . '.xlsx'
+            );
+        } catch (\Exception $e) {
+            Log::error('Error exporting KK: ' . $e->getMessage());
+            return back()->with('error', 'Terjadi kesalahan saat mengekspor data.');
+        }
     }
 
     public function import(Request $request)
@@ -134,6 +136,7 @@ class KartuKeluargaController extends Controller
             }
             return back()->with('error', 'Gagal import: ' . implode('; ', array_slice($errorMessages, 0, 3)));
         } catch (\Exception $e) {
+            Log::error('Error importing KK: ' . $e->getMessage());
             return back()->with('error', 'Gagal import: ' . $e->getMessage());
         }
     }

@@ -112,6 +112,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
         // Master Jenis Iuran
         Route::resource('jenis-iuran', \App\Http\Controllers\JenisIuranController::class);
+
+        // Laporan Keuangan
+        Route::get('laporan/keuangan', [\App\Http\Controllers\LaporanKeuanganController::class, 'index'])->name('laporan.keuangan.index');
+        Route::get('laporan/keuangan/tunggakan', [\App\Http\Controllers\LaporanKeuanganController::class, 'tunggakan'])->name('laporan.keuangan.tunggakan');
+        Route::get('laporan/keuangan/export-pdf', [\App\Http\Controllers\LaporanKeuanganController::class, 'exportPdf'])->name('laporan.keuangan.export-pdf');
+        Route::get('laporan/keuangan/chart-data', [\App\Http\Controllers\LaporanKeuanganController::class, 'chartData'])->name('laporan.keuangan.chart-data');
     });
 
     // =============================================
@@ -143,6 +149,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::resource('users', UserController::class);
         Route::get('role-permissions', [RolePermissionController::class, 'index'])->name('role-permissions.index');
         Route::put('role-permissions', [RolePermissionController::class, 'update'])->name('role-permissions.update');
+
+        // Activity Logs
+        Route::get('activity-logs', [\App\Http\Controllers\ActivityLogController::class, 'index'])->name('activity-logs.index');
+        Route::get('activity-logs/{activityLog}', [\App\Http\Controllers\ActivityLogController::class, 'show'])->name('activity-logs.show');
+        Route::delete('activity-logs/{activityLog}', [\App\Http\Controllers\ActivityLogController::class, 'destroy'])->name('activity-logs.destroy');
     });
 });
 

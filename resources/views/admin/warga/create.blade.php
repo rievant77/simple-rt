@@ -92,37 +92,14 @@
                            placeholder="08xxxxxxxxxx">
                 </div>
 
-                <!-- Foto Profil -->
-                <div x-data="{ photoPreview: null }">
-                    <label class="block text-sm font-medium text-gray-700 mb-1">Foto Profil</label>
-                    <input type="file" name="foto" accept="image/*" class="hidden" x-ref="photo"
-                           @change="
-                                const file = $refs.photo.files[0];
-                                if (file) {
-                                    const reader = new FileReader();
-                                    reader.onload = (e) => photoPreview = e.target.result;
-                                    reader.readAsDataURL(file);
-                                }
-                           ">
-
-                    <div class="flex items-center space-x-4">
-                        <!-- Photo Preview / Placeholder -->
-                        <div class="w-20 h-20 rounded-full border border-gray-200 flex items-center justify-center overflow-hidden bg-gray-100">
-                            <template x-if="photoPreview">
-                                <img :src="photoPreview" class="w-full h-full object-cover">
-                            </template>
-                            <template x-if="!photoPreview">
-                                <i class="fas fa-user text-3xl text-gray-400"></i>
-                            </template>
-                        </div>
-
-                        <button type="button"
-                                class="px-4 py-2 bg-white border border-gray-300 rounded-lg text-sm text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
-                                @click.prevent="$refs.photo.click()">
-                            Pilih Foto
-                        </button>
-                    </div>
-                    <p class="text-xs text-gray-400 mt-2">Format: JPG, PNG. Max: 2MB</p>
+                <!-- Foto Profil dengan Crop -->
+                <div>
+                    <x-image-cropper
+                        name="foto"
+                        label="Foto Profil"
+                        :aspectRatio="1"
+                        :maxWidth="300"
+                    />
                     @error('foto')<p class="text-red-500 text-xs mt-1">{{ $message }}</p>@enderror
                 </div>
 

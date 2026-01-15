@@ -48,12 +48,19 @@ class KelompokRentanController extends Controller
             ->orderBy('nama')
             ->get();
 
+        // Janda/Duda dari tabel warga
+        $jandaDudaWarga = Warga::where('is_janda_duda', true)
+            ->where('status_kependudukan', 'aktif')
+            ->orderBy('nama')
+            ->get();
+
         // Hitung total
         $counts = [
             'balita' => $balitaBaru->count() + $balitaWarga->count(),
             'ibu_hamil' => $ibuHamil->count(),
             'lansia' => $lansiaWarga->count(),
             'disabilitas' => $disabilitasBaru->count() + $disabilitasWarga->count(),
+            'janda_duda' => $jandaDudaWarga->count(),
         ];
 
         return view('admin.kelompok-rentan.index', compact(
@@ -64,6 +71,7 @@ class KelompokRentanController extends Controller
             'balitaWarga',
             'lansiaWarga',
             'disabilitasWarga',
+            'jandaDudaWarga',
             'counts'
         ));
     }

@@ -3,8 +3,10 @@
 namespace App\Http\Controllers;
 
 use App\Models\Pengeluaran;
+use App\Http\Requests\PengeluaranStoreRequest;
+use App\Http\Requests\PengeluaranUpdateRequest;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Log;
 use Carbon\Carbon;
 
 class PengeluaranController extends Controller
@@ -14,8 +16,7 @@ class PengeluaranController extends Controller
         $bulan = (int) $request->get('bulan', Carbon::now()->month);
         $tahun = (int) $request->get('tahun', Carbon::now()->year);
 
-        $query = Pengeluaran::with('user')
-            ->orderBy('tanggal', 'desc');
+        $query = Pengeluaran::with('user')->orderBy('tanggal', 'desc');
 
         if ($request->filled('bulan')) {
             $query->whereMonth('tanggal', $bulan);
@@ -30,7 +31,6 @@ class PengeluaranController extends Controller
         }
 
         $pengeluaran = $query->paginate(15)->withQueryString();
-
         $totalPengeluaran = $query->sum('nominal');
 
         return view('admin.pengeluaran.index', compact('pengeluaran', 'bulan', 'tahun', 'totalPengeluaran'));
@@ -41,33 +41,26 @@ class PengeluaranController extends Controller
         return view('admin.pengeluaran.create');
     }
 
-    public function store(Request $request)
+    public function store(PengeluaranStoreRequest $request)
     {
-        $request->merge([
-            'nominal' => $this->normalizeCurrency($request->nominal),
-        ]);
+        try {
+            $validated = $request->validated();
+            $validated['user_id'] = auth()->id();
 
-        $validated = $request->validate([
-            'judul' => 'required|string|max:255',
-            'keterangan' => 'nullable|string',
-            'kategori' => 'required|string',
-            'nominal' => 'required|numeric|min:0',
-            'tanggal' => 'required|date',
-            'bukti_foto' => 'nullable|image|max:2048', // Max 2MB
-        ]);
+            if ($request->hasFile('bukti_foto')) {
+                $file = $request->file('bukti_foto');
+                $filename = time() . '_' . $file->getClientOriginalName();
+                $file->move(public_path('uploads/bukti_pengeluaran'), $filename);
+                $validated['bukti_foto'] = 'uploads/bukti_pengeluaran/' . $filename;
+            }
 
-        $validated['user_id'] = auth()->id();
+            Pengeluaran::create($validated);
 
-        if ($request->hasFile('bukti_foto')) {
-            $file = $request->file('bukti_foto');
-            $filename = time() . '_' . $file->getClientOriginalName();
-            $file->move(public_path('uploads/bukti_pengeluaran'), $filename);
-            $validated['bukti_foto'] = 'uploads/bukti_pengeluaran/' . $filename;
+            return redirect()->route('pengeluaran.index')->with('success', 'Data pengeluaran berhasil disimpan.');
+        } catch (\Exception $e) {
+            Log::error('Error storing pengeluaran: ' . $e->getMessage());
+            return back()->withInput()->with('error', 'Terjadi kesalahan saat menyimpan data pengeluaran.');
         }
-
-        Pengeluaran::create($validated);
-
-        return redirect()->route('pengeluaran.index')->with('success', 'Data pengeluaran berhasil disimpan.');
     }
 
     public function edit(Pengeluaran $pengeluaran)
@@ -80,77 +73,85 @@ class PengeluaranController extends Controller
         return view('admin.pengeluaran.show', compact('pengeluaran'));
     }
 
-    public function update(Request $request, Pengeluaran $pengeluaran)
+    public function update(PengeluaranUpdateRequest $request, Pengeluaran $pengeluaran)
     {
-        $request->merge([
-            'nominal' => $this->normalizeCurrency($request->nominal),
-        ]);
+        try {
+            $validated = $request->validated();
 
-        $validated = $request->validate([
-            'judul' => 'required|string|max:255',
-            'keterangan' => 'nullable|string',
-            'kategori' => 'required|string',
-            'nominal' => 'required|numeric|min:0',
-            'tanggal' => 'required|date',
-            'bukti_foto' => 'nullable|image|max:2048',
-        ]);
+            if ($request->hasFile('bukti_foto')) {
+                if ($pengeluaran->bukti_foto && file_exists(public_path($pengeluaran->bukti_foto))) {
+                    unlink(public_path($pengeluaran->bukti_foto));
+                }
 
-        if ($request->hasFile('bukti_foto')) {
-            // Delete old file
-            if ($pengeluaran->bukti_foto && file_exists(public_path($pengeluaran->bukti_foto))) {
-                unlink(public_path($pengeluaran->bukti_foto));
+                $file = $request->file('bukti_foto');
+                $filename = time() . '_' . $file->getClientOriginalName();
+                $file->move(public_path('uploads/bukti_pengeluaran'), $filename);
+                $validated['bukti_foto'] = 'uploads/bukti_pengeluaran/' . $filename;
             }
 
-            $file = $request->file('bukti_foto');
-            $filename = time() . '_' . $file->getClientOriginalName();
-            $file->move(public_path('uploads/bukti_pengeluaran'), $filename);
-            $validated['bukti_foto'] = 'uploads/bukti_pengeluaran/' . $filename;
+            $pengeluaran->update($validated);
+
+            return redirect()->route('pengeluaran.index')->with('success', 'Data pengeluaran berhasil diperbarui.');
+        } catch (\Exception $e) {
+            Log::error('Error updating pengeluaran: ' . $e->getMessage());
+            return back()->withInput()->with('error', 'Terjadi kesalahan saat memperbarui data pengeluaran.');
         }
-
-        $pengeluaran->update($validated);
-
-        return redirect()->route('pengeluaran.index')->with('success', 'Data pengeluaran berhasil diperbarui.');
     }
 
     public function destroy(Pengeluaran $pengeluaran)
     {
-        if ($pengeluaran->bukti_foto && file_exists(public_path($pengeluaran->bukti_foto))) {
-            unlink(public_path($pengeluaran->bukti_foto));
+        try {
+            if ($pengeluaran->bukti_foto && file_exists(public_path($pengeluaran->bukti_foto))) {
+                unlink(public_path($pengeluaran->bukti_foto));
+            }
+
+            $pengeluaran->delete();
+
+            return redirect()->route('pengeluaran.index')->with('success', 'Data pengeluaran berhasil dihapus.');
+        } catch (\Exception $e) {
+            Log::error('Error deleting pengeluaran: ' . $e->getMessage());
+            return back()->with('error', 'Terjadi kesalahan saat menghapus data pengeluaran.');
         }
-
-        $pengeluaran->delete();
-
-        return redirect()->route('pengeluaran.index')->with('success', 'Data pengeluaran berhasil dihapus.');
     }
 
     public function bulkDestroy(Request $request)
     {
-        $validated = $request->validate([
-            'ids' => 'required|array',
-            'ids.*' => 'exists:pengeluaran,id',
-        ]);
+        try {
+            $validated = $request->validate([
+                'ids' => 'required|array',
+                'ids.*' => 'exists:pengeluaran,id',
+            ]);
 
-        $pengeluarans = Pengeluaran::whereIn('id', $validated['ids'])->get();
-        foreach ($pengeluarans as $pengeluaran) {
-            if ($pengeluaran->bukti_foto && file_exists(public_path($pengeluaran->bukti_foto))) {
-                unlink(public_path($pengeluaran->bukti_foto));
+            $pengeluarans = Pengeluaran::whereIn('id', $validated['ids'])->get();
+            foreach ($pengeluarans as $pengeluaran) {
+                if ($pengeluaran->bukti_foto && file_exists(public_path($pengeluaran->bukti_foto))) {
+                    unlink(public_path($pengeluaran->bukti_foto));
+                }
+                $pengeluaran->delete();
             }
-            $pengeluaran->delete();
-        }
 
-        return response()->json(['success' => true, 'message' => count($validated['ids']) . ' data pengeluaran berhasil dihapus.']);
+            return response()->json(['success' => true, 'message' => count($validated['ids']) . ' data pengeluaran berhasil dihapus.']);
+        } catch (\Exception $e) {
+            Log::error('Error bulk deleting pengeluaran: ' . $e->getMessage());
+            return response()->json(['success' => false, 'message' => 'Terjadi kesalahan saat menghapus data.'], 500);
+        }
     }
 
     public function export(Request $request)
     {
-        $bulan = $request->get('bulan');
-        $tahun = $request->get('tahun', date('Y'));
+        try {
+            $bulan = $request->get('bulan');
+            $tahun = $request->get('tahun', date('Y'));
 
-        $filename = 'pengeluaran-' . ($bulan ? sprintf('%02d-', $bulan) : '') . $tahun . '.xlsx';
+            $filename = 'pengeluaran-' . ($bulan ? sprintf('%02d-', $bulan) : '') . $tahun . '.xlsx';
 
-        return \Maatwebsite\Excel\Facades\Excel::download(
-            new \App\Exports\PengeluaranExport($bulan, $tahun),
-            $filename
-        );
+            return \Maatwebsite\Excel\Facades\Excel::download(
+                new \App\Exports\PengeluaranExport($bulan, $tahun),
+                $filename
+            );
+        } catch (\Exception $e) {
+            Log::error('Error exporting pengeluaran: ' . $e->getMessage());
+            return back()->with('error', 'Terjadi kesalahan saat mengekspor data.');
+        }
     }
 }

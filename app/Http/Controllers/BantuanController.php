@@ -4,13 +4,15 @@ namespace App\Http\Controllers;
 
 use App\Models\Bantuan;
 use App\Models\Warga;
+use App\Http\Requests\BantuanStoreRequest;
+use App\Http\Requests\BantuanUpdateRequest;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 
 class BantuanController extends Controller
 {
     public function index(Request $request)
     {
-        // Use created_at or tahun_mulai for sorting since tanggal_pemberian doesn't exist
         $query = Bantuan::with('warga')->orderBy('created_at', 'desc');
 
         if ($request->filled('jenis')) {
@@ -29,35 +31,19 @@ class BantuanController extends Controller
     public function create()
     {
         $warga = Warga::orderBy('nama')->get();
-        // Fetch types from Master Data
         $jenisBantuan = \App\Models\JenisBantuan::orderBy('nama')->get();
         return view('admin.bantuan.create', compact('warga', 'jenisBantuan'));
     }
 
-    public function store(Request $request)
+    public function store(BantuanStoreRequest $request)
     {
-        $request->merge([
-            'nominal' => $this->normalizeCurrency($request->nominal),
-        ]);
-
-        $validated = $request->validate([
-            'warga_id' => 'required|exists:warga,id',
-            // Validation now checks against jenis_bantuan table string name
-            'jenis' => 'required|exists:jenis_bantuan,nama',
-            'nominal' => 'nullable|numeric|min:0',
-            'bulan_mulai' => 'required|integer|min:1|max:12',
-            'tahun_mulai' => 'required|integer|min:2000|max:' . (date('Y') + 1),
-            'bulan_selesai' => 'nullable|integer|min:1|max:12',
-            'tahun_selesai' => 'nullable|integer|min:2000|max:' . (date('Y') + 5),
-            'status' => 'required|in:aktif,nonaktif',
-            'catatan' => 'nullable|string',
-        ]);
-
-        // Remove jenis_lainnya logic as user can now add any type via Master Data
-
-        Bantuan::create($validated);
-
-        return redirect()->route('bantuan.index')->with('success', 'Data bantuan berhasil dicatat.');
+        try {
+            Bantuan::create($request->validated());
+            return redirect()->route('bantuan.index')->with('success', 'Data bantuan berhasil dicatat.');
+        } catch (\Exception $e) {
+            Log::error('Error storing bantuan: ' . $e->getMessage());
+            return back()->withInput()->with('error', 'Terjadi kesalahan saat menyimpan data bantuan.');
+        }
     }
 
     public function show(Bantuan $bantuan)
@@ -72,56 +58,60 @@ class BantuanController extends Controller
         return view('admin.bantuan.edit', compact('bantuan', 'warga', 'jenisBantuan'));
     }
 
-    public function update(Request $request, Bantuan $bantuan)
+    public function update(BantuanUpdateRequest $request, Bantuan $bantuan)
     {
-        $request->merge([
-            'nominal' => $this->normalizeCurrency($request->nominal),
-        ]);
-
-        $validated = $request->validate([
-            'jenis' => 'required|exists:jenis_bantuan,nama',
-            'nominal' => 'nullable|numeric|min:0',
-            'bulan_mulai' => 'required|integer|min:1|max:12',
-            'tahun_mulai' => 'required|integer|min:2000|max:' . (date('Y') + 1),
-            'bulan_selesai' => 'nullable|integer|min:1|max:12',
-            'tahun_selesai' => 'nullable|integer|min:2000|max:' . (date('Y') + 5),
-            'status' => 'required|in:aktif,nonaktif',
-            'catatan' => 'nullable|string',
-        ]);
-
-        $bantuan->update($validated);
-
-        return redirect()->route('bantuan.index')->with('success', 'Data bantuan berhasil diperbarui.');
+        try {
+            $bantuan->update($request->validated());
+            return redirect()->route('bantuan.index')->with('success', 'Data bantuan berhasil diperbarui.');
+        } catch (\Exception $e) {
+            Log::error('Error updating bantuan: ' . $e->getMessage());
+            return back()->withInput()->with('error', 'Terjadi kesalahan saat memperbarui data bantuan.');
+        }
     }
 
     public function destroy(Bantuan $bantuan)
     {
-        $bantuan->delete();
-        return redirect()->route('bantuan.index')->with('success', 'Data bantuan dihapus.');
+        try {
+            $bantuan->delete();
+            return redirect()->route('bantuan.index')->with('success', 'Data bantuan dihapus.');
+        } catch (\Exception $e) {
+            Log::error('Error deleting bantuan: ' . $e->getMessage());
+            return back()->with('error', 'Terjadi kesalahan saat menghapus data bantuan.');
+        }
     }
 
     public function export(Request $request)
     {
-        $tahun = $request->get('tahun', date('Y'));
+        try {
+            $tahun = $request->get('tahun', date('Y'));
 
-        return \Maatwebsite\Excel\Facades\Excel::download(
-            new \App\Exports\BantuanExport($tahun),
-            'data-bantuan-' . $tahun . '.xlsx'
-        );
+            return \Maatwebsite\Excel\Facades\Excel::download(
+                new \App\Exports\BantuanExport($tahun),
+                'data-bantuan-' . $tahun . '.xlsx'
+            );
+        } catch (\Exception $e) {
+            Log::error('Error exporting bantuan: ' . $e->getMessage());
+            return back()->with('error', 'Terjadi kesalahan saat mengekspor data.');
+        }
     }
 
     public function bulkDestroy(Request $request)
     {
-        $validated = $request->validate([
-            'ids' => 'required|array',
-            'ids.*' => 'exists:bantuan,id'
-        ]);
+        try {
+            $validated = $request->validate([
+                'ids' => 'required|array',
+                'ids.*' => 'exists:bantuan,id'
+            ]);
 
-        Bantuan::whereIn('id', $validated['ids'])->delete();
+            Bantuan::whereIn('id', $validated['ids'])->delete();
 
-        return response()->json([
-            'success' => true,
-            'message' => count($validated['ids']) . ' data berhasil dihapus.'
-        ]);
+            return response()->json([
+                'success' => true,
+                'message' => count($validated['ids']) . ' data berhasil dihapus.'
+            ]);
+        } catch (\Exception $e) {
+            Log::error('Error bulk deleting bantuan: ' . $e->getMessage());
+            return response()->json(['success' => false, 'message' => 'Terjadi kesalahan saat menghapus data.'], 500);
+        }
     }
 }

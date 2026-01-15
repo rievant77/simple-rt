@@ -5,7 +5,10 @@ namespace App\Http\Controllers;
 use App\Models\Iuran;
 use App\Models\KartuKeluarga;
 use App\Models\JenisIuran;
+use App\Http\Requests\IuranStoreRequest;
+use App\Http\Requests\IuranUpdateRequest;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Carbon\Carbon;
 
 class IuranController extends Controller
@@ -27,7 +30,6 @@ class IuranController extends Controller
             $query->where('kartu_keluarga_id', $request->kk);
         }
 
-        // Search by Warga Name
         if ($request->filled('search')) {
             $search = $request->search;
             $query->whereHas('kartuKeluarga.kepalaKeluarga', function ($q) use ($search) {
@@ -35,8 +37,7 @@ class IuranController extends Controller
             });
         }
 
-        // Sorting
-        $sort = $request->get('sort', 'status'); // Default sort by status as before
+        $sort = $request->get('sort', 'status');
         $order = $request->get('order', 'asc');
         $allowedSorts = ['nominal', 'status', 'tanggal_bayar', 'created_at'];
 
@@ -47,10 +48,8 @@ class IuranController extends Controller
         }
 
         $iuran = $query->paginate(20)->withQueryString();
-
         $jenisIuran = JenisIuran::where('is_active', true)->get();
 
-        // Summary stats
         $totalKK = KartuKeluarga::count();
         $lunas = Iuran::where('bulan', $bulan)->where('tahun', $tahun)->where('status', 'lunas')->count();
         $belumBayar = Iuran::where('bulan', $bulan)->where('tahun', $tahun)->where('status', 'belum_bayar')->count();
@@ -68,52 +67,41 @@ class IuranController extends Controller
         return view('admin.iuran.create', compact('kartuKeluarga', 'jenisIuran', 'selectedKK'));
     }
 
-    public function store(Request $request)
+    public function store(IuranStoreRequest $request)
     {
-        $request->merge([
-            'nominal' => $this->normalizeCurrency($request->nominal),
-        ]);
+        try {
+            $validated = $request->validated();
+            $validated['minggu'] = $validated['minggu'] ?? 0;
 
-        $validated = $request->validate([
-            'kartu_keluarga_id' => 'required|exists:kartu_keluarga,id',
-            'jenis_iuran_id' => 'required|exists:jenis_iuran,id',
-            'bulan' => 'required|integer|min:1|max:12',
-            'tahun' => 'required|integer|min:2020|max:2100',
-            'minggu' => 'nullable|integer|min:0|max:5',
-            'nominal' => 'required|numeric|min:0',
-            'status' => 'required|in:lunas,belum_bayar',
-            'tanggal_bayar' => 'nullable|date',
-            'catatan' => 'nullable|string|max:255',
-        ]);
+            // Check if already exists
+            $exists = Iuran::where('kartu_keluarga_id', $validated['kartu_keluarga_id'])
+                ->where('jenis_iuran_id', $validated['jenis_iuran_id'])
+                ->where('bulan', $validated['bulan'])
+                ->where('tahun', $validated['tahun'])
+                ->where('minggu', $validated['minggu'])
+                ->exists();
 
-        // Default minggu to 0 if not present
-        $validated['minggu'] = $validated['minggu'] ?? 0;
-
-        // Check if already exists
-        $exists = Iuran::where('kartu_keluarga_id', $validated['kartu_keluarga_id'])
-            ->where('jenis_iuran_id', $validated['jenis_iuran_id'])
-            ->where('bulan', $validated['bulan'])
-            ->where('tahun', $validated['tahun'])
-            ->where('minggu', $validated['minggu'])
-            ->exists();
-
-        if ($exists) {
-            $msg = 'Data iuran untuk KK, bulan, tahun';
-            if ($validated['minggu'] > 0) {
-                $msg .= ', dan minggu ke-' . $validated['minggu'];
+            if ($exists) {
+                $msg = 'Data iuran untuk KK, bulan, tahun';
+                if ($validated['minggu'] > 0) {
+                    $msg .= ', dan minggu ke-' . $validated['minggu'];
+                }
+                $msg .= ' ini sudah ada.';
+                return back()->withInput()->with('error', $msg);
             }
-            $msg .= ' ini sudah ada.';
-            return back()->with('error', $msg);
+
+            if ($validated['status'] === 'lunas' && empty($validated['tanggal_bayar'])) {
+                $validated['tanggal_bayar'] = Carbon::now();
+            }
+
+            Iuran::create($validated);
+
+            return redirect()->route('iuran.index', ['bulan' => $validated['bulan'], 'tahun' => $validated['tahun']])
+                ->with('success', 'Data iuran berhasil ditambahkan.');
+        } catch (\Exception $e) {
+            Log::error('Error storing iuran: ' . $e->getMessage());
+            return back()->withInput()->with('error', 'Terjadi kesalahan saat menyimpan data iuran.');
         }
-
-        if ($validated['status'] === 'lunas' && empty($validated['tanggal_bayar'])) {
-            $validated['tanggal_bayar'] = Carbon::now();
-        }
-
-        Iuran::create($validated);
-
-        return redirect()->route('iuran.index', ['bulan' => $validated['bulan'], 'tahun' => $validated['tahun']])
-            ->with('success', 'Data iuran berhasil ditambahkan.');
     }
 
     public function edit(Iuran $iuran)
@@ -124,61 +112,72 @@ class IuranController extends Controller
         return view('admin.iuran.edit', compact('iuran', 'kartuKeluarga', 'jenisIuran'));
     }
 
-    public function update(Request $request, Iuran $iuran)
+    public function update(IuranUpdateRequest $request, Iuran $iuran)
     {
-        $request->merge([
-            'nominal' => $this->normalizeCurrency($request->nominal),
-        ]);
+        try {
+            $validated = $request->validated();
 
-        $validated = $request->validate([
-            'nominal' => 'required|numeric|min:0',
-            'status' => 'required|in:lunas,belum_bayar',
-            'tanggal_bayar' => 'nullable|date',
-            'catatan' => 'nullable|string|max:255',
-        ]);
+            if ($validated['status'] === 'lunas' && empty($validated['tanggal_bayar'])) {
+                $validated['tanggal_bayar'] = Carbon::now();
+            }
 
-        if ($validated['status'] === 'lunas' && empty($validated['tanggal_bayar'])) {
-            $validated['tanggal_bayar'] = Carbon::now();
+            $iuran->update($validated);
+
+            return redirect()->route('iuran.index', ['bulan' => $iuran->bulan, 'tahun' => $iuran->tahun])
+                ->with('success', 'Data iuran berhasil diperbarui.');
+        } catch (\Exception $e) {
+            Log::error('Error updating iuran: ' . $e->getMessage());
+            return back()->withInput()->with('error', 'Terjadi kesalahan saat memperbarui data iuran.');
         }
-
-        $iuran->update($validated);
-
-        return redirect()->route('iuran.index', ['bulan' => $iuran->bulan, 'tahun' => $iuran->tahun])
-            ->with('success', 'Data iuran berhasil diperbarui.');
     }
 
     public function destroy(Iuran $iuran)
     {
-        $bulan = $iuran->bulan;
-        $tahun = $iuran->tahun;
-        $iuran->delete();
+        try {
+            $bulan = $iuran->bulan;
+            $tahun = $iuran->tahun;
+            $iuran->delete();
 
-        return redirect()->route('iuran.index', ['bulan' => $bulan, 'tahun' => $tahun])
-            ->with('success', 'Data iuran berhasil dihapus.');
+            return redirect()->route('iuran.index', ['bulan' => $bulan, 'tahun' => $tahun])
+                ->with('success', 'Data iuran berhasil dihapus.');
+        } catch (\Exception $e) {
+            Log::error('Error deleting iuran: ' . $e->getMessage());
+            return back()->with('error', 'Terjadi kesalahan saat menghapus data iuran.');
+        }
     }
 
     public function bulkDestroy(Request $request)
     {
-        $validated = $request->validate([
-            'ids' => 'required|array',
-            'ids.*' => 'exists:iuran,id',
-        ]);
+        try {
+            $validated = $request->validate([
+                'ids' => 'required|array',
+                'ids.*' => 'exists:iuran,id',
+            ]);
 
-        Iuran::whereIn('id', $validated['ids'])->delete();
+            Iuran::whereIn('id', $validated['ids'])->delete();
 
-        return response()->json(['success' => true, 'message' => count($validated['ids']) . ' data iuran berhasil dihapus.']);
+            return response()->json(['success' => true, 'message' => count($validated['ids']) . ' data iuran berhasil dihapus.']);
+        } catch (\Exception $e) {
+            Log::error('Error bulk deleting iuran: ' . $e->getMessage());
+            return response()->json(['success' => false, 'message' => 'Terjadi kesalahan saat menghapus data.'], 500);
+        }
     }
 
     public function export(Request $request)
     {
-        $bulan = $request->get('bulan');
-        $tahun = $request->get('tahun', date('Y'));
+        try {
+            $bulan = $request->get('bulan');
+            $tahun = $request->get('tahun', date('Y'));
 
-        $filename = 'iuran-' . ($bulan ? sprintf('%02d-', $bulan) : '') . $tahun . '.xlsx';
+            $filename = 'iuran-' . ($bulan ? sprintf('%02d-', $bulan) : '') . $tahun . '.xlsx';
 
-        return \Maatwebsite\Excel\Facades\Excel::download(
-            new \App\Exports\IuranExport($bulan, $tahun),
-            $filename
-        );
+            return \Maatwebsite\Excel\Facades\Excel::download(
+                new \App\Exports\IuranExport($bulan, $tahun),
+                $filename
+            );
+        } catch (\Exception $e) {
+            Log::error('Error exporting iuran: ' . $e->getMessage());
+            return back()->with('error', 'Terjadi kesalahan saat mengekspor data.');
+        }
     }
 }

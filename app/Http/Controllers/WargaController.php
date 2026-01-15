@@ -4,10 +4,10 @@ namespace App\Http\Controllers;
 
 use App\Models\Warga;
 use App\Models\KartuKeluarga;
+use App\Http\Requests\WargaStoreRequest;
+use App\Http\Requests\WargaUpdateRequest;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
-
-use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Log;
 
 class WargaController extends Controller
 {
@@ -42,10 +42,6 @@ class WargaController extends Controller
 
         if (in_array($sort, $allowedSorts)) {
             if ($sort === 'usia') {
-                // Usia muda (tanggal lahir besar) -> tua
-                // Order ASC means Youngest first (DESC date) -> Oldest (ASC date)
-                // Actually: Usia 1 (young) < Usia 99 (old).
-                // Sort Usia ASC = 0, 1, 2... = Tanggal Lahir DESC
                 $dateOrder = $order === 'asc' ? 'desc' : 'asc';
                 $query->orderBy('tanggal_lahir', $dateOrder);
             } else {
@@ -66,47 +62,39 @@ class WargaController extends Controller
         return view('admin.warga.create', compact('kartuKeluarga'));
     }
 
-    public function store(Request $request)
+    public function store(WargaStoreRequest $request)
     {
-        $validated = $request->validate([
-            'kartu_keluarga_id' => 'required|exists:kartu_keluarga,id',
-            'nik' => 'required|string|size:16|unique:warga,nik',
-            'nama' => 'required|string|max:255',
-            'jenis_kelamin' => 'required|in:L,P',
-            'tempat_lahir' => 'required|string|max:255',
-            'tanggal_lahir' => 'required|date',
-            'no_hp' => 'nullable|string|max:15',
-            'alamat' => 'nullable|string',
-            'status_tinggal' => 'required|in:tetap,kontrak',
-            'status_kawin' => 'required|in:belum_kawin,kawin,cerai_hidup,cerai_mati',
-            'is_kepala_keluarga' => 'boolean',
-            'hubungan_keluarga' => 'required|in:kepala,istri,anak,menantu,cucu,orang_tua,lainnya',
-            'pekerjaan' => 'nullable|string|max:255',
-            'status_pekerjaan' => 'nullable|in:tetap,tidak_tetap,pengangguran',
-            'penghasilan' => 'nullable|in:<500000,500000-1000000,1000000-2500000,>2500000',
-            'status_rumah' => 'nullable|in:milik_sendiri,sewa,dinas,menumpang',
-            'kendaraan' => 'nullable|in:tidak_ada,motor,mobil,motor_mobil',
-            'jumlah_tanggungan' => 'nullable|integer|min:0',
-            'is_disabilitas' => 'boolean',
-            'is_janda_duda' => 'boolean',
-            'kondisi_khusus' => 'nullable|in:sehat,hamil,menyusui,sakit_kronis',
-            'foto' => 'nullable|image|max:2048',
-        ]);
+        try {
+            $validated = $request->validated();
 
-        if ($request->hasFile('foto')) {
-            $file = $request->file('foto');
-            $filename = time() . '_' . $file->getClientOriginalName();
-            $file->move(public_path('uploads/warga'), $filename);
-            $validated['foto'] = 'uploads/warga/' . $filename;
+            // Handle cropped base64 image
+            if ($request->filled('foto') && str_starts_with($request->foto, 'data:image')) {
+                $base64Image = $request->foto;
+                $imageData = explode(',', $base64Image)[1];
+                $imageData = base64_decode($imageData);
+                $filename = 'warga_' . time() . '_' . uniqid() . '.jpg';
+                $path = public_path('uploads/warga/' . $filename);
+
+                if (!file_exists(public_path('uploads/warga'))) {
+                    mkdir(public_path('uploads/warga'), 0755, true);
+                }
+
+                file_put_contents($path, $imageData);
+                $validated['foto'] = 'warga/' . $filename;
+            } elseif ($request->hasFile('foto')) {
+                $file = $request->file('foto');
+                $filename = time() . '_' . $file->getClientOriginalName();
+                $file->move(public_path('uploads/warga'), $filename);
+                $validated['foto'] = 'warga/' . $filename;
+            }
+
+            Warga::create($validated);
+
+            return redirect()->route('warga.index')->with('success', 'Data warga berhasil ditambahkan.');
+        } catch (\Exception $e) {
+            Log::error('Error storing warga: ' . $e->getMessage());
+            return back()->withInput()->with('error', 'Terjadi kesalahan saat menyimpan data warga.');
         }
-
-        $validated['is_kepala_keluarga'] = $request->boolean('is_kepala_keluarga');
-        $validated['is_disabilitas'] = $request->boolean('is_disabilitas');
-        $validated['is_janda_duda'] = $request->boolean('is_janda_duda');
-
-        Warga::create($validated);
-
-        return redirect()->route('warga.index')->with('success', 'Data warga berhasil ditambahkan.');
     }
 
     public function show(Warga $warga)
@@ -121,83 +109,95 @@ class WargaController extends Controller
         return view('admin.warga.edit', compact('warga', 'kartuKeluarga'));
     }
 
-    public function update(Request $request, Warga $warga)
+    public function update(WargaUpdateRequest $request, Warga $warga)
     {
-        $validated = $request->validate([
-            'kartu_keluarga_id' => 'required|exists:kartu_keluarga,id',
-            'nik' => ['required', 'string', 'size:16', Rule::unique('warga')->ignore($warga->id)],
-            'nama' => 'required|string|max:255',
-            'jenis_kelamin' => 'required|in:L,P',
-            'tempat_lahir' => 'required|string|max:255',
-            'tanggal_lahir' => 'required|date',
-            'no_hp' => 'nullable|string|max:15',
-            'alamat' => 'nullable|string',
-            'status_tinggal' => 'required|in:tetap,kontrak',
-            'status_kawin' => 'required|in:belum_kawin,kawin,cerai_hidup,cerai_mati',
-            'is_kepala_keluarga' => 'boolean',
-            'hubungan_keluarga' => 'required|in:kepala,istri,anak,menantu,cucu,orang_tua,lainnya',
-            'pekerjaan' => 'nullable|string|max:255',
-            'status_pekerjaan' => 'nullable|in:tetap,tidak_tetap,pengangguran',
-            'penghasilan' => 'nullable|in:<500000,500000-1000000,1000000-2500000,>2500000',
-            'status_rumah' => 'nullable|in:milik_sendiri,sewa,dinas,menumpang',
-            'kendaraan' => 'nullable|in:tidak_ada,motor,mobil,motor_mobil',
-            'jumlah_tanggungan' => 'nullable|integer|min:0',
-            'is_disabilitas' => 'boolean',
-            'is_janda_duda' => 'boolean',
-            'kondisi_khusus' => 'nullable|in:sehat,hamil,menyusui,sakit_kronis',
-            'foto' => 'nullable|image|max:2048',
-        ]);
+        try {
+            $validated = $request->validated();
 
-        if ($request->hasFile('foto')) {
-            // Delete old photo
-            if ($warga->foto && file_exists(public_path($warga->foto))) {
-                unlink(public_path($warga->foto));
+            // Handle cropped base64 image
+            if ($request->filled('foto') && str_starts_with($request->foto, 'data:image')) {
+                // Delete old photo
+                if ($warga->foto && file_exists(public_path('uploads/' . $warga->foto))) {
+                    unlink(public_path('uploads/' . $warga->foto));
+                }
+
+                $base64Image = $request->foto;
+                $imageData = explode(',', $base64Image)[1];
+                $imageData = base64_decode($imageData);
+                $filename = 'warga_' . time() . '_' . uniqid() . '.jpg';
+                $path = public_path('uploads/warga/' . $filename);
+
+                if (!file_exists(public_path('uploads/warga'))) {
+                    mkdir(public_path('uploads/warga'), 0755, true);
+                }
+
+                file_put_contents($path, $imageData);
+                $validated['foto'] = 'warga/' . $filename;
+            } elseif ($request->hasFile('foto')) {
+                // Delete old photo
+                if ($warga->foto && file_exists(public_path('uploads/' . $warga->foto))) {
+                    unlink(public_path('uploads/' . $warga->foto));
+                }
+                $file = $request->file('foto');
+                $filename = time() . '_' . $file->getClientOriginalName();
+                $file->move(public_path('uploads/warga'), $filename);
+                $validated['foto'] = 'warga/' . $filename;
             }
-            $file = $request->file('foto');
-            $filename = time() . '_' . $file->getClientOriginalName();
-            $file->move(public_path('uploads/warga'), $filename);
-            $validated['foto'] = 'uploads/warga/' . $filename;
+
+            $warga->update($validated);
+
+            return redirect()->route('warga.index')->with('success', 'Data warga berhasil diperbarui.');
+        } catch (\Exception $e) {
+            Log::error('Error updating warga: ' . $e->getMessage());
+            return back()->withInput()->with('error', 'Terjadi kesalahan saat memperbarui data warga.');
         }
-
-        $validated['is_kepala_keluarga'] = $request->boolean('is_kepala_keluarga');
-        $validated['is_disabilitas'] = $request->boolean('is_disabilitas');
-        $validated['is_janda_duda'] = $request->boolean('is_janda_duda');
-
-        $warga->update($validated);
-
-        return redirect()->route('warga.index')->with('success', 'Data warga berhasil diperbarui.');
     }
 
     public function destroy(Warga $warga)
     {
-        if ($warga->foto && file_exists(public_path($warga->foto))) {
-            unlink(public_path($warga->foto));
-        }
-        $warga->delete();
-        return redirect()->route('warga.index')->with('success', 'Data warga berhasil dihapus.');
-    }
-
-    public function bulkDestroy(Request $request)
-    {
-        $validated = $request->validate([
-            'ids' => 'required|array',
-            'ids.*' => 'exists:warga,id',
-        ]);
-
-        $wargas = Warga::whereIn('id', $validated['ids'])->get();
-        foreach ($wargas as $warga) {
+        try {
             if ($warga->foto && file_exists(public_path($warga->foto))) {
                 unlink(public_path($warga->foto));
             }
             $warga->delete();
+            return redirect()->route('warga.index')->with('success', 'Data warga berhasil dihapus.');
+        } catch (\Exception $e) {
+            Log::error('Error deleting warga: ' . $e->getMessage());
+            return back()->with('error', 'Terjadi kesalahan saat menghapus data warga.');
         }
+    }
 
-        return response()->json(['success' => true, 'message' => count($validated['ids']) . ' data warga berhasil dihapus.']);
+    public function bulkDestroy(Request $request)
+    {
+        try {
+            $validated = $request->validate([
+                'ids' => 'required|array',
+                'ids.*' => 'exists:warga,id',
+            ]);
+
+            $wargas = Warga::whereIn('id', $validated['ids'])->get();
+            foreach ($wargas as $warga) {
+                if ($warga->foto && file_exists(public_path($warga->foto))) {
+                    unlink(public_path($warga->foto));
+                }
+                $warga->delete();
+            }
+
+            return response()->json(['success' => true, 'message' => count($validated['ids']) . ' data warga berhasil dihapus.']);
+        } catch (\Exception $e) {
+            Log::error('Error bulk deleting warga: ' . $e->getMessage());
+            return response()->json(['success' => false, 'message' => 'Terjadi kesalahan saat menghapus data.'], 500);
+        }
     }
 
     public function export()
     {
-        return \Maatwebsite\Excel\Facades\Excel::download(new \App\Exports\WargaExport, 'data-warga-' . date('Y-m-d') . '.xlsx');
+        try {
+            return \Maatwebsite\Excel\Facades\Excel::download(new \App\Exports\WargaExport, 'data-warga-' . date('Y-m-d') . '.xlsx');
+        } catch (\Exception $e) {
+            Log::error('Error exporting warga: ' . $e->getMessage());
+            return back()->with('error', 'Terjadi kesalahan saat mengekspor data.');
+        }
     }
 
     public function import(Request $request)
@@ -217,6 +217,7 @@ class WargaController extends Controller
             }
             return back()->with('error', 'Gagal import: ' . implode('; ', array_slice($errorMessages, 0, 3)));
         } catch (\Exception $e) {
+            Log::error('Error importing warga: ' . $e->getMessage());
             return back()->with('error', 'Gagal import: ' . $e->getMessage());
         }
     }
@@ -247,7 +248,6 @@ class WargaController extends Controller
         $callback = function () use ($headers) {
             $file = fopen('php://output', 'w');
             fputcsv($file, $headers);
-            // Sample row
             fputcsv($file, [
                 '3201010101000001',
                 'Contoh Nama',
