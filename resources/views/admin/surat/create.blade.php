@@ -20,16 +20,16 @@
             <!-- Tipe Surat Toggle -->
             <div>
                 <label class="block text-sm font-medium text-gray-700 mb-2">Tipe Surat</label>
-                <div class="flex rounded-lg overflow-hidden border border-gray-300">
+                <div class="grid grid-cols-2 gap-0 rounded-lg overflow-hidden border border-gray-300">
                     <button type="button" @click="tipe = 'personal'"
                             :class="tipe === 'personal' ? 'bg-blue-600 text-white' : 'bg-white text-gray-700 hover:bg-gray-50'"
-                            class="flex-1 px-4 py-3 font-medium transition-colors">
+                            class="px-4 py-3 font-medium transition-colors text-center">
                         <i class="fas fa-user mr-2"></i>Surat Personal
                         <span class="block text-xs mt-1 opacity-75">Untuk 1 warga (KTP, SKTM, dll)</span>
                     </button>
                     <button type="button" @click="tipe = 'publik'"
                             :class="tipe === 'publik' ? 'bg-green-600 text-white' : 'bg-white text-gray-700 hover:bg-gray-50'"
-                            class="flex-1 px-4 py-3 font-medium transition-colors border-l border-gray-300">
+                            class="px-4 py-3 font-medium transition-colors text-center">
                         <i class="fas fa-users mr-2"></i>Surat Publik
                         <span class="block text-xs mt-1 opacity-75">Untuk semua warga (Undangan, Edaran)</span>
                     </button>
@@ -129,6 +129,54 @@
                 <textarea name="keterangan" rows="2"
                           class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
                           placeholder="Catatan internal (opsional)">{{ old('keterangan') }}</textarea>
+            </div>
+
+            <!-- Pilihan Penandatangan -->
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2">Penandatangan Surat <span class="text-red-500">*</span></label>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <label class="relative flex items-center p-4 border border-gray-300 rounded-lg cursor-pointer hover:bg-gray-50 transition has-[:checked]:border-blue-500 has-[:checked]:bg-blue-50">
+                        <input type="radio" name="penandatangan" value="ketua" class="sr-only peer" checked>
+                        <div class="flex items-center">
+                            <div class="w-4 h-4 border-2 border-gray-300 rounded-full mr-3 peer-checked:border-blue-500 peer-checked:bg-blue-500 flex items-center justify-center">
+                                <div class="w-2 h-2 bg-white rounded-full hidden peer-checked:block"></div>
+                            </div>
+                            <div>
+                                <p class="font-medium text-gray-900">Ketua RT</p>
+                                <p class="text-xs text-gray-500">Ditandatangani Ketua RT</p>
+                            </div>
+                        </div>
+                        <i class="fas fa-user-tie text-blue-500 ml-auto"></i>
+                    </label>
+
+                    <label class="relative flex items-center p-4 border border-gray-300 rounded-lg cursor-pointer hover:bg-gray-50 transition has-[:checked]:border-green-500 has-[:checked]:bg-green-50">
+                        <input type="radio" name="penandatangan" value="wakil" class="sr-only peer">
+                        <div class="flex items-center">
+                            <div class="w-4 h-4 border-2 border-gray-300 rounded-full mr-3 peer-checked:border-green-500 peer-checked:bg-green-500 flex items-center justify-center">
+                                <div class="w-2 h-2 bg-white rounded-full hidden peer-checked:block"></div>
+                            </div>
+                            <div>
+                                <p class="font-medium text-gray-900">Wakil RT</p>
+                                <p class="text-xs text-gray-500">Ditandatangani Wakil RT</p>
+                            </div>
+                        </div>
+                        <i class="fas fa-user text-green-500 ml-auto"></i>
+                    </label>
+
+                    <label class="relative flex items-center p-4 border border-gray-300 rounded-lg cursor-pointer hover:bg-gray-50 transition has-[:checked]:border-purple-500 has-[:checked]:bg-purple-50">
+                        <input type="radio" name="penandatangan" value="keduanya" class="sr-only peer">
+                        <div class="flex items-center">
+                            <div class="w-4 h-4 border-2 border-gray-300 rounded-full mr-3 peer-checked:border-purple-500 peer-checked:bg-purple-500 flex items-center justify-center">
+                                <div class="w-2 h-2 bg-white rounded-full hidden peer-checked:block"></div>
+                            </div>
+                            <div>
+                                <p class="font-medium text-gray-900">Keduanya</p>
+                                <p class="text-xs text-gray-500">Ketua RT & Wakil RT</p>
+                            </div>
+                        </div>
+                        <i class="fas fa-users text-purple-500 ml-auto"></i>
+                    </label>
+                </div>
             </div>
 
             <!-- Info box -->

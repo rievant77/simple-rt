@@ -54,7 +54,7 @@
 <!-- Desktop Table View -->
 <div class="hidden md:block bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
     <div class="overflow-x-auto">
-        <table class="w-full">
+        <table class="w-full datatable">
             <thead>
                 <tr class="bg-gradient-to-r from-gray-50 to-gray-100 border-b border-gray-200">
                     <th class="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">

@@ -120,7 +120,7 @@
 
     <!-- Desktop Table View -->
     <div class="hidden md:block bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
-        <table class="w-full text-left border-collapse">
+        <table class="w-full text-left border-collapse datatable">
             <thead class="bg-gray-50">
                 <tr>
                     <th class="px-4 py-3 w-12">

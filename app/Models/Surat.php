@@ -23,6 +23,7 @@ class Surat extends Model
         'font_type',
         'nama_penandatangan',
         'jabatan_penandatangan',
+        'penandatangan', // ketua, wakil, or keduanya
         'nama_rt',
         'nama_rw',
         'nama_kelurahan',

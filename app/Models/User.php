@@ -61,6 +61,11 @@ class User extends Authenticatable
         return $this->role === 'ketua_rt';
     }
 
+    public function isWakilRt(): bool
+    {
+        return $this->role === 'wakil_rt';
+    }
+
     public function isSekretaris(): bool
     {
         return $this->role === 'sekretaris';
@@ -113,6 +118,7 @@ class User extends Authenticatable
         return match ($this->role) {
             'superuser' => 'Superuser',
             'ketua_rt' => 'Ketua RT',
+            'wakil_rt' => 'Wakil RT',
             'sekretaris' => 'Sekretaris',
             'bendahara' => 'Bendahara',
             default => $this->role,

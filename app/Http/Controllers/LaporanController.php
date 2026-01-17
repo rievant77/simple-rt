@@ -59,11 +59,11 @@ class LaporanController extends Controller
             $expenseData[] = $pengeluaranBulanan[$i] ?? 0;
         }
 
-        // 3. Status Stats
-        $menikah = Warga::where('status_kawin', 'menikah')->count();
-        $belumMenikah = Warga::where('status_kawin', 'belum_menikah')->count();
-        $janda = Warga::where('status_kawin', 'janda')->count();
-        $duda = Warga::where('status_kawin', 'duda')->count();
+        // 3. Status Stats - using actual database values
+        $menikah = Warga::where('status_kawin', 'kawin')->count();
+        $belumMenikah = Warga::where('status_kawin', 'belum_kawin')->count();
+        $ceraiHidup = Warga::where('status_kawin', 'cerai_hidup')->count();
+        $ceraiMati = Warga::where('status_kawin', 'cerai_mati')->count();
 
         return view('admin.laporan.index', compact(
             'totalWarga',
@@ -78,8 +78,8 @@ class LaporanController extends Controller
             'expenseData',
             'menikah',
             'belumMenikah',
-            'janda',
-            'duda'
+            'ceraiHidup',
+            'ceraiMati'
         ));
     }
 

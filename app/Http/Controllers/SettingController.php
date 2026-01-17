@@ -32,6 +32,8 @@ class SettingController extends Controller
             // Signature & Style
             'nama_penandatangan' => 'required|string|max:255',
             'jabatan_penandatangan' => 'required|string|max:255',
+            'nama_wakil_rt' => 'nullable|string|max:255',
+            'jabatan_wakil_rt' => 'nullable|string|max:255',
             'font_type' => 'required|string',
             'font_size' => 'required|integer|min:10|max:16',
             'logo_size' => 'required|integer|min:40|max:120',
@@ -60,6 +62,8 @@ class SettingController extends Controller
                 'alamat_sekretariat',
                 'nama_penandatangan',
                 'jabatan_penandatangan',
+                'nama_wakil_rt',
+                'jabatan_wakil_rt',
                 'font_type',
                 'font_size',
                 'logo_size',

@@ -93,6 +93,7 @@ class SuratController extends Controller
                 'waktu_acara' => $validated['waktu_acara'] ?? null,
                 'keperluan' => $validated['keperluan'],
                 'isi_surat' => $validated['keterangan'] ?? null,
+                'penandatangan' => $validated['penandatangan'] ?? 'ketua',
                 'status' => 'menunggu_approval',
                 'tanggal_surat' => $validated['tanggal_surat'] ?? now(),
             ]);

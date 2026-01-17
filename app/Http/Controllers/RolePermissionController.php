@@ -17,6 +17,7 @@ class RolePermissionController extends Controller
         $roles = [
             'superuser' => 'Superuser',
             'ketua_rt' => 'Ketua RT',
+            'wakil_rt' => 'Wakil RT',
             'sekretaris' => 'Sekretaris',
             'bendahara' => 'Bendahara',
         ];
@@ -39,7 +40,7 @@ class RolePermissionController extends Controller
             'permissions' => 'array',
         ]);
 
-        $roles = ['superuser', 'ketua_rt', 'sekretaris', 'bendahara'];
+        $roles = ['superuser', 'ketua_rt', 'wakil_rt', 'sekretaris', 'bendahara'];
         foreach ($roles as $role) {
             $values = $request->input("permissions.{$role}", []);
 

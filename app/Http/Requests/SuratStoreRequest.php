@@ -23,6 +23,7 @@ class SuratStoreRequest extends FormRequest
             'waktu_acara' => 'nullable|date',
             'keterangan' => 'nullable|string|max:2000',
             'tanggal_surat' => 'nullable|date',
+            'penandatangan' => 'required|in:ketua,wakil,keduanya',
         ];
     }
 

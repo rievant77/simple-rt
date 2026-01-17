@@ -41,6 +41,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::put('/settings', [\App\Http\Controllers\SettingController::class, 'update'])->name('settings.update');
     Route::delete('/settings/delete-logo', [\App\Http\Controllers\SettingController::class, 'deleteLogo'])->name('settings.delete-logo');
 
+    // Organigram - accessible by all authenticated users
+    Route::get('/organigram', [\App\Http\Controllers\OrganigramController::class, 'index'])->name('organigram.index');
+    Route::put('/organigram', [\App\Http\Controllers\OrganigramController::class, 'update'])->name('organigram.update');
+
     // Notifications - accessible by all authenticated users
     Route::get('/notifications', [\App\Http\Controllers\NotificationController::class, 'index'])->name('notifications.index');
     Route::get('/notifications/dropdown', [\App\Http\Controllers\NotificationController::class, 'dropdown'])->name('notifications.dropdown');
@@ -95,6 +99,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         // Iuran
         Route::resource('iuran', IuranController::class);
         Route::get('iuran-export', [IuranController::class, 'export'])->name('iuran.export');
+        Route::get('iuran-export-pdf', [IuranController::class, 'exportPdf'])->name('iuran.exportPdf');
+        Route::get('iuran-rekap-mingguan', [IuranController::class, 'exportRekapMingguan'])->name('iuran.rekapMingguan');
         Route::post('iuran/bulk-destroy', [IuranController::class, 'bulkDestroy'])->name('iuran.bulkDestroy');
 
         // Pengeluaran

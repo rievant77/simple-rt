@@ -173,6 +173,12 @@
             <span>Pengaturan</span>
         </a>
 
+        <a href="{{ route('organigram.index') }}"
+           class="flex items-center gap-3 px-3 py-2 text-sm font-medium rounded-lg transition-all duration-200 group {{ request()->routeIs('organigram.*') ? 'bg-indigo-50 text-indigo-600 shadow-sm shadow-indigo-100' : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900' }}">
+            <i class="fas fa-sitemap text-lg {{ request()->routeIs('organigram.*') ? 'text-indigo-600' : 'text-gray-400 group-hover:text-gray-600' }}"></i>
+            <span>Struktur Organisasi</span>
+        </a>
+
         @if(Auth::user()->canManageUsers())
         <a href="{{ route('users.index') }}"
            class="flex items-center gap-3 px-3 py-2 text-sm font-medium rounded-lg transition-all duration-200 group {{ request()->routeIs('users.*') ? 'bg-indigo-50 text-indigo-600 shadow-sm shadow-indigo-100' : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900' }}">

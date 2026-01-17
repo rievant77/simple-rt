@@ -215,22 +215,22 @@
 
     <!-- Desktop Table View -->
     <div class="hidden md:block bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
-        <table class="w-full">
+        <table class="w-full datatable">
             <thead class="bg-gray-50">
                 <tr>
                     @if(Auth::user()->canManageWarga())
-                    <th class="px-4 py-3 w-10">
+                    <th class="px-4 py-3 w-10 no-sort">
                         <input type="checkbox" @click="toggleAll()" :checked="allSelected"
                                class="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500">
                     </th>
                     @endif
-                    <x-th-sort sort="nik" label="NIK" class="w-40" />
-                    <x-th-sort sort="nama" label="Nama" />
-                    <x-th-sort sort="jenis_kelamin" label="L/P" />
-                    <x-th-sort sort="usia" label="Usia" />
+                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase w-40">NIK</th>
+                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Nama</th>
+                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">L/P</th>
+                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Usia</th>
                     <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">No. HP</th>
-                    <x-th-sort sort="status_tinggal" label="Status" />
-                    <th class="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase">Aksi</th>
+                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Status</th>
+                    <th class="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase no-sort">Aksi</th>
                 </tr>
             </thead>
             <tbody class="divide-y divide-gray-200">

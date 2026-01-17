@@ -274,14 +274,47 @@
         </div>
 
         <!-- Tanda Tangan -->
-        <div class="ttd-wrapper">
-            <div class="ttd-box">
+        @php
+            $penandatangan = $surat->penandatangan ?? 'ketua';
+        @endphp
+
+        @if($penandatangan == 'keduanya')
+        <!-- Dua Tanda Tangan (Ketua RT & Wakil RT) -->
+        <div style="margin-top: 3rem; display: flex; justify-content: space-between;">
+            <div style="width: 45%; text-align: center;">
+                <p>Mengetahui,</p>
+                <p>{{ $settings['jabatan_wakil_rt'] ?? 'Wakil Ketua RT' }}</p>
+                <div class="ttd-space"></div>
+                <p class="font-bold underline">{{ strtoupper($settings['nama_wakil_rt'] ?? 'WAKIL RT') }}</p>
+            </div>
+            <div style="width: 45%; text-align: center;">
                 <p>{{ $settings['nama_kota'] ?? 'Kota Contoh' }}, {{ $surat->tanggal_surat ? $surat->tanggal_surat->isoFormat('D MMMM Y') : now()->isoFormat('D MMMM Y') }}</p>
-                <p>{{ $settings['jabatan_penandatangan'] ?? 'Ketua RT 05 RW 02' }}</p>
+                <p>{{ $settings['jabatan_penandatangan'] ?? 'Ketua RT' }}</p>
                 <div class="ttd-space"></div>
                 <p class="font-bold underline">{{ strtoupper($settings['nama_penandatangan'] ?? 'KETUA RT') }}</p>
             </div>
         </div>
+        @elseif($penandatangan == 'wakil')
+        <!-- Tanda Tangan Wakil RT -->
+        <div class="ttd-wrapper">
+            <div class="ttd-box">
+                <p>{{ $settings['nama_kota'] ?? 'Kota Contoh' }}, {{ $surat->tanggal_surat ? $surat->tanggal_surat->isoFormat('D MMMM Y') : now()->isoFormat('D MMMM Y') }}</p>
+                <p>{{ $settings['jabatan_wakil_rt'] ?? 'Wakil Ketua RT' }}</p>
+                <div class="ttd-space"></div>
+                <p class="font-bold underline">{{ strtoupper($settings['nama_wakil_rt'] ?? 'WAKIL RT') }}</p>
+            </div>
+        </div>
+        @else
+        <!-- Tanda Tangan Ketua RT (Default) -->
+        <div class="ttd-wrapper">
+            <div class="ttd-box">
+                <p>{{ $settings['nama_kota'] ?? 'Kota Contoh' }}, {{ $surat->tanggal_surat ? $surat->tanggal_surat->isoFormat('D MMMM Y') : now()->isoFormat('D MMMM Y') }}</p>
+                <p>{{ $settings['jabatan_penandatangan'] ?? 'Ketua RT' }}</p>
+                <div class="ttd-space"></div>
+                <p class="font-bold underline">{{ strtoupper($settings['nama_penandatangan'] ?? 'KETUA RT') }}</p>
+            </div>
+        </div>
+        @endif
     </div>
 
     <script>

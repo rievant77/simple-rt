@@ -41,6 +41,13 @@ class RolePermission extends Model
                 'approve_surat' => true,
                 'manage_users' => false,
             ],
+            'wakil_rt' => [
+                'manage_warga' => false,
+                'manage_keuangan' => false,
+                'manage_surat' => true,
+                'approve_surat' => true,
+                'manage_users' => false,
+            ],
             'sekretaris' => [
                 'manage_warga' => true,
                 'manage_keuangan' => false,

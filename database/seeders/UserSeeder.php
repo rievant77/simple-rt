@@ -13,7 +13,7 @@ class UserSeeder extends Seeder
         // Superuser
         User::create([
             'name' => 'Administrator',
-            'email' => 'admin@sirt.local',
+            'email' => 'admin@sirt.com',
             'password' => Hash::make('password'),
             'role' => 'superuser',
             'jabatan' => 'Administrator Sistem',
@@ -21,29 +21,38 @@ class UserSeeder extends Seeder
 
         // Ketua RT
         User::create([
-            'name' => 'Bpk. Haji Sudirman',
-            'email' => 'ketua@sirt.local',
+            'name' => 'Maulana Ishak Basyar',
+            'email' => 'maulana@sirt.com',
             'password' => Hash::make('password'),
             'role' => 'ketua_rt',
-            'jabatan' => 'Ketua RT 05',
+            'jabatan' => 'Ketua RT 03',
+        ]);
+
+        // Wakil RT
+        User::create([
+            'name' => 'Deni Wisnu',
+            'email' => 'deni@sirt.com',
+            'password' => Hash::make('password'),
+            'role' => 'wakil_rt',
+            'jabatan' => 'Wakil Ketua RT 03',
         ]);
 
         // Sekretaris
         User::create([
-            'name' => 'Ibu Siti Rahayu',
-            'email' => 'sekretaris@sirt.local',
+            'name' => 'Cindy Berliani',
+            'email' => 'cindy@sirt.com',
             'password' => Hash::make('password'),
             'role' => 'sekretaris',
-            'jabatan' => 'Sekretaris RT 05',
+            'jabatan' => 'Sekretaris RT 03',
         ]);
 
         // Bendahara
         User::create([
-            'name' => 'Bpk. Ahmad Yusuf',
-            'email' => 'bendahara@sirt.local',
+            'name' => 'Ripan Hidayat',
+            'email' => 'ripan@sirt.com',
             'password' => Hash::make('password'),
             'role' => 'bendahara',
-            'jabatan' => 'Bendahara RT 05',
+            'jabatan' => 'Bendahara RT 03',
         ]);
     }
 }

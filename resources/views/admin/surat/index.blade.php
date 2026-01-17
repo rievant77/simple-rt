@@ -101,21 +101,21 @@
     <!-- Surat List -->
     <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
         <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse">
+            <table class="w-full text-left border-collapse datatable">
                 <thead class="bg-gray-50 border-b border-gray-100">
                     <tr>
                         @if(Auth::user()->canManageSurat())
-                        <th class="px-4 py-3 w-10">
+                        <th class="px-4 py-3 w-10 no-sort">
                             <input type="checkbox" @click="toggleAll()" :checked="allSelected"
                                    class="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500">
                         </th>
                         @endif
-                        <x-th-sort sort="nomor_surat" label="No. Surat" />
-                        <x-th-sort sort="created_at" label="Tanggal" />
+                        <th class="px-4 py-3 text-xs font-semibold text-gray-500 uppercase">No. Surat</th>
+                        <th class="px-4 py-3 text-xs font-semibold text-gray-500 uppercase">Tanggal</th>
                         <th class="px-4 py-3 text-xs font-semibold text-gray-500 uppercase">Warga</th>
-                        <x-th-sort sort="jenis" label="Jenis / Keperluan" />
-                        <x-th-sort sort="status" label="Status" />
-                        <th class="px-4 py-3 text-xs font-semibold text-gray-500 uppercase text-center">Aksi</th>
+                        <th class="px-4 py-3 text-xs font-semibold text-gray-500 uppercase">Jenis / Keperluan</th>
+                        <th class="px-4 py-3 text-xs font-semibold text-gray-500 uppercase">Status</th>
+                        <th class="px-4 py-3 text-xs font-semibold text-gray-500 uppercase text-center no-sort">Aksi</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-gray-100">

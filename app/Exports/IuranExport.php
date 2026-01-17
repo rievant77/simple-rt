@@ -13,11 +13,13 @@ class IuranExport implements FromQuery, WithHeadings, WithMapping, WithStyles
 {
     protected $bulan;
     protected $tahun;
+    protected $jenisIuranId;
 
-    public function __construct($bulan = null, $tahun = null)
+    public function __construct($bulan = null, $tahun = null, $jenisIuranId = null)
     {
         $this->bulan = $bulan;
         $this->tahun = $tahun ?? date('Y');
+        $this->jenisIuranId = $jenisIuranId;
     }
 
     public function query()
@@ -28,6 +30,10 @@ class IuranExport implements FromQuery, WithHeadings, WithMapping, WithStyles
             $query->where('bulan', $this->bulan);
         }
         $query->where('tahun', $this->tahun);
+
+        if ($this->jenisIuranId) {
+            $query->where('jenis_iuran_id', $this->jenisIuranId);
+        }
 
         return $query->orderBy('bulan')->orderBy('kartu_keluarga_id');
     }
@@ -49,16 +55,31 @@ class IuranExport implements FromQuery, WithHeadings, WithMapping, WithStyles
 
     public function map($iuran): array
     {
+        $namaBulan = [
+            1 => 'Januari',
+            2 => 'Februari',
+            3 => 'Maret',
+            4 => 'April',
+            5 => 'Mei',
+            6 => 'Juni',
+            7 => 'Juli',
+            8 => 'Agustus',
+            9 => 'September',
+            10 => 'Oktober',
+            11 => 'November',
+            12 => 'Desember'
+        ];
+
         return [
             $iuran->kartuKeluarga->no_kk ?? '-',
             $iuran->kartuKeluarga->kepalaKeluarga->nama ?? '-',
             $iuran->jenisIuran->nama ?? '-',
-            $iuran->bulan,
+            $namaBulan[$iuran->bulan] ?? $iuran->bulan,
             $iuran->tahun,
             $iuran->nominal,
-            ucfirst($iuran->status),
-            $iuran->tanggal_bayar ? $iuran->tanggal_bayar->format('Y-m-d') : '-',
-            $iuran->keterangan,
+            $iuran->status === 'lunas' ? 'Lunas' : 'Belum Bayar',
+            $iuran->tanggal_bayar ? $iuran->tanggal_bayar->format('d/m/Y') : '-',
+            $iuran->catatan ?? '-',
         ];
     }
 

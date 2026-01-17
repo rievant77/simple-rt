@@ -27,7 +27,90 @@
 
         <!-- Cropper.js CSS -->
         <link href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.1/cropper.min.css" rel="stylesheet" />
+
+        <!-- DataTables CSS -->
+        <link href="https://cdn.datatables.net/1.13.8/css/jquery.dataTables.min.css" rel="stylesheet" />
         <style>
+            /* DataTables Tailwind Override */
+            .dataTables_wrapper {
+                font-family: inherit;
+            }
+            .dataTables_wrapper .dataTables_length,
+            .dataTables_wrapper .dataTables_filter,
+            .dataTables_wrapper .dataTables_info,
+            .dataTables_wrapper .dataTables_paginate {
+                padding: 0.75rem 0;
+                font-size: 0.875rem;
+                color: #6b7280;
+            }
+            .dataTables_wrapper .dataTables_filter input {
+                border: 1px solid #e5e7eb;
+                border-radius: 0.5rem;
+                padding: 0.5rem 0.75rem;
+                margin-left: 0.5rem;
+            }
+            .dataTables_wrapper .dataTables_length select {
+                border: 1px solid #e5e7eb;
+                border-radius: 0.5rem;
+                padding: 0.25rem 2rem 0.25rem 0.5rem;
+            }
+            table.dataTable thead th {
+                background: #f9fafb;
+                border-bottom: 2px solid #e5e7eb !important;
+                font-weight: 600;
+                font-size: 0.75rem;
+                text-transform: uppercase;
+                color: #6b7280;
+                padding: 0.75rem 1rem !important;
+            }
+            table.dataTable tbody td {
+                padding: 0.75rem 1rem !important;
+                border-bottom: 1px solid #f3f4f6 !important;
+            }
+            table.dataTable tbody tr:hover {
+                background: #f9fafb !important;
+            }
+            .dataTables_wrapper .dataTables_paginate .paginate_button {
+                border: 1px solid #e5e7eb !important;
+                border-radius: 0.375rem !important;
+                padding: 0.375rem 0.75rem !important;
+                margin: 0 0.125rem !important;
+                background: white !important;
+                color: #374151 !important;
+            }
+            .dataTables_wrapper .dataTables_paginate .paginate_button:hover {
+                background: #f3f4f6 !important;
+                border-color: #d1d5db !important;
+                color: #111827 !important;
+            }
+            .dataTables_wrapper .dataTables_paginate .paginate_button.current {
+                background: #3b82f6 !important;
+                border-color: #3b82f6 !important;
+                color: white !important;
+            }
+            .dataTables_wrapper .dataTables_paginate .paginate_button.disabled {
+                opacity: 0.5;
+                cursor: not-allowed;
+            }
+            table.dataTable thead .sorting:before,
+            table.dataTable thead .sorting:after,
+            table.dataTable thead .sorting_asc:before,
+            table.dataTable thead .sorting_asc:after,
+            table.dataTable thead .sorting_desc:before,
+            table.dataTable thead .sorting_desc:after {
+                opacity: 0.5;
+            }
+            table.dataTable thead .sorting_asc:before,
+            table.dataTable thead .sorting_desc:after {
+                opacity: 1;
+                color: #3b82f6;
+            }
+            /* Hide default Laravel pagination when using DataTables */
+            .datatable-wrapper + .pagination-wrapper,
+            .datatable ~ .px-4.py-3 {
+                display: none;
+            }
+
             /* Modern Theme Overrides */
             body {
                 background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 50%, #f1f5f9 100%);
@@ -262,6 +345,8 @@
         <script src="https://npmcdn.com/flatpickr/dist/l10n/id.js"></script>
         <!-- Cropper.js -->
         <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.1/cropper.min.js"></script>
+        <!-- DataTables JS -->
+        <script src="https://cdn.datatables.net/1.13.8/js/jquery.dataTables.min.js"></script>
 
         <script>
             $(document).ready(function() {
@@ -296,6 +381,49 @@
                     altInput: true,
                     altFormat: "j F Y",
                 });
+
+                // Initialize DataTables for all tables with class 'datatable'
+                if ($.fn.DataTable) {
+                    $('.datatable').each(function() {
+                        var $table = $(this);
+                        var $tbody = $table.find('tbody');
+                        var $headerCols = $table.find('thead tr:first th').length;
+                        var $dataRows = $tbody.find('tr').filter(function() {
+                            // Exclude rows with colspan (empty state rows)
+                            return $(this).find('td[colspan]').length === 0;
+                        });
+
+                        // Only initialize if table has proper structure and data rows
+                        if (!$.fn.DataTable.isDataTable(this) && $headerCols > 0 && $dataRows.length > 0) {
+                            try {
+                                $table.DataTable({
+                                    language: {
+                                        search: "Cari:",
+                                        lengthMenu: "Tampilkan _MENU_ data",
+                                        info: "Menampilkan _START_ - _END_ dari _TOTAL_ data",
+                                        infoEmpty: "Tidak ada data",
+                                        infoFiltered: "(disaring dari _MAX_ total data)",
+                                        zeroRecords: "Tidak ada data yang cocok",
+                                        paginate: {
+                                            first: "Awal",
+                                            last: "Akhir",
+                                            next: "›",
+                                            previous: "‹"
+                                        }
+                                    },
+                                    pageLength: 25,
+                                    lengthMenu: [[10, 25, 50, 100, -1], [10, 25, 50, 100, "Semua"]],
+                                    order: [],
+                                    columnDefs: [
+                                        { orderable: false, targets: 'no-sort' }
+                                    ]
+                                });
+                            } catch (e) {
+                                console.warn('DataTable initialization skipped for table:', e.message);
+                            }
+                        }
+                    });
+                }
             });
         </script>
 
