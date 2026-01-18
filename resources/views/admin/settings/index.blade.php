@@ -29,6 +29,13 @@
                     <span class="hidden sm:inline">Pengaturan Surat</span>
                     <span class="sm:hidden">Surat</span>
                 </button>
+                <button @click="activeTab = 'umum'"
+                    :class="activeTab === 'umum' ? 'bg-blue-600 text-white shadow' : 'text-gray-600 hover:bg-gray-100'"
+                    class="flex-1 py-2.5 px-4 rounded-lg text-sm font-medium transition-colors flex items-center justify-center">
+                    <i class="fas fa-sliders-h mr-2"></i>
+                    <span class="hidden sm:inline">Pengaturan Umum</span>
+                    <span class="sm:hidden">Umum</span>
+                </button>
             </div>
         </div>
 
@@ -377,6 +384,41 @@
                                     <p class="text-xs text-gray-500 mt-1">Format: JPG, PNG. Maks 2MB</p>
                                 </div>
                             </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tab: Pengaturan Umum -->
+            <div x-show="activeTab === 'umum'" class="space-y-6">
+                <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-4 sm:p-6">
+                    <h3 class="text-lg font-bold text-gray-900 border-b pb-3 mb-5">
+                        <i class="fas fa-shield-alt mr-2 text-green-500"></i>Pengaturan Ronda
+                    </h3>
+
+                    <div class="space-y-4">
+                        <div class="max-w-md" x-data="{
+                            rawValue: {{ $settings['nominal_denda_ronda'] ?? 10000 }},
+                            get formattedValue() {
+                                return new Intl.NumberFormat('id-ID').format(this.rawValue);
+                            },
+                            updateValue(e) {
+                                let val = e.target.value.replace(/\D/g, '');
+                                this.rawValue = val ? parseInt(val) : 0;
+                                e.target.value = this.formattedValue;
+                            }
+                        }">
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Nominal Denda Ronda (Rp)</label>
+                            <div class="relative">
+                                <span class="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-500">Rp</span>
+                                <input type="text"
+                                       :value="formattedValue"
+                                       @input="updateValue($event)"
+                                       class="w-full pl-10 pr-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+                                       placeholder="10.000">
+                                <input type="hidden" name="nominal_denda_ronda" :value="rawValue">
+                            </div>
+                            <p class="text-xs text-gray-500 mt-1">Nominal denda untuk warga yang Alpa (tidak hadir tanpa keterangan) saat ronda.</p>
                         </div>
                     </div>
                 </div>

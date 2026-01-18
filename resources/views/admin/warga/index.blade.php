@@ -215,7 +215,7 @@
 
     <!-- Desktop Table View -->
     <div class="hidden md:block bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
-        <table class="w-full datatable">
+        <table class="w-full">
             <thead class="bg-gray-50">
                 <tr>
                     @if(Auth::user()->canManageWarga())

@@ -37,7 +37,7 @@
 
     <!-- Desktop Table View -->
     <div class="hidden md:block bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
-        <table class="w-full datatable">
+        <table class="w-full">
             <thead class="bg-gray-50">
                 <tr>
                     <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Nama</th>

@@ -61,7 +61,7 @@
     <!-- Kas Table -->
     <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
         <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse datatable">
+            <table class="w-full text-left border-collapse">
                 <thead class="bg-gray-50 border-b border-gray-100">
                     <tr>
                         <th class="px-4 py-3 text-xs font-semibold text-gray-500 uppercase">Tanggal</th>

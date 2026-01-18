@@ -15,6 +15,7 @@ class Warga extends Model
         'kartu_keluarga_id',
         'nik',
         'nama',
+        'nama_alias',
         'jenis_kelamin',
         'tempat_lahir',
         'tanggal_lahir',

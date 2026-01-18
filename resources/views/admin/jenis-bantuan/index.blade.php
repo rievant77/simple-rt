@@ -13,7 +13,7 @@
 
     <!-- Desktop Table View -->
     <div class="hidden md:block bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
-        <table class="w-full text-left border-collapse datatable">
+        <table class="w-full text-left border-collapse">
             <thead class="bg-gray-50 border-b border-gray-200">
                 <tr>
                     <th class="px-6 py-3 text-xs font-bold text-gray-500 uppercase tracking-wider">Nama Jenis</th>

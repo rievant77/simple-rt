@@ -132,7 +132,7 @@
     <!-- Desktop Table View -->
     <div class="hidden md:block bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
         <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse datatable">
+            <table class="w-full text-left border-collapse">
                 <thead class="bg-gray-50">
                     <tr>
                         @if(Auth::user()->canManageWarga())

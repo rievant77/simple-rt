@@ -17,6 +17,7 @@ class WargaStoreRequest extends FormRequest
             'kartu_keluarga_id' => 'required|exists:kartu_keluarga,id',
             'nik' => 'required|string|size:16|unique:warga,nik|regex:/^[0-9]+$/',
             'nama' => 'required|string|max:255',
+            'nama_alias' => 'nullable|string|max:100',
             'jenis_kelamin' => 'required|in:L,P',
             'tempat_lahir' => 'required|string|max:255',
             'tanggal_lahir' => 'required|date|before_or_equal:today',

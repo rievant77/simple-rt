@@ -48,6 +48,9 @@ class SettingController extends Controller
             'app_logo_login' => 'nullable|image|max:2048',
             'app_logo_sidebar' => 'nullable|image|max:2048',
             'app_favicon' => 'nullable|image|max:1024',
+
+            // Ronda Settings
+            'nominal_denda_ronda' => 'nullable|numeric|min:0',
         ]);
 
         // 定义 Settings Group Mapping
@@ -73,7 +76,8 @@ class SettingController extends Controller
             ],
             'general' => [
                 'app_name',
-                'app_alias'
+                'app_alias',
+                'nominal_denda_ronda'
             ]
         ];
 

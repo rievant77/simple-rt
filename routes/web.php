@@ -90,6 +90,17 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
         // Master Jenis Bantuan
         Route::resource('jenis-bantuan', \App\Http\Controllers\JenisBantuanController::class);
+
+        // Jadwal Ronda
+        Route::resource('ronda', \App\Http\Controllers\JadwalRondaController::class);
+        Route::get('ronda/{ronda}/print', [\App\Http\Controllers\JadwalRondaController::class, 'print'])->name('ronda.print');
+        Route::get('ronda/{ronda}/kehadiran', [\App\Http\Controllers\KehadiranRondaController::class, 'index'])->name('ronda.kehadiran');
+        Route::post('ronda/{ronda}/kehadiran', [\App\Http\Controllers\KehadiranRondaController::class, 'store'])->name('ronda.kehadiran.store');
+
+        // Denda Ronda
+        Route::get('denda-ronda', [\App\Http\Controllers\DendaRondaController::class, 'index'])->name('denda-ronda.index');
+        Route::put('denda-ronda/{denda}', [\App\Http\Controllers\DendaRondaController::class, 'update'])->name('denda-ronda.update');
+        Route::post('denda-ronda/bayar-massal', [\App\Http\Controllers\DendaRondaController::class, 'bayarMassal'])->name('denda-ronda.bayar-massal');
     });
 
     // =============================================
