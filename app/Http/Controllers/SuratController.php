@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Surat;
 use App\Models\Warga;
+use App\Models\ActivityLog;
 use App\Http\Requests\SuratStoreRequest;
 use App\Http\Requests\SuratUpdateRequest;
 use Illuminate\Http\Request;
@@ -98,6 +99,8 @@ class SuratController extends Controller
                 'tanggal_surat' => $validated['tanggal_surat'] ?? now(),
             ]);
 
+            ActivityLog::logCreate($surat, "Membuat surat: {$surat->nomor_surat}");
+
             return redirect()->route('surat.show', $surat)->with('success', 'Surat berhasil dibuat.');
         } catch (\Exception $e) {
             Log::error('Error storing surat: ' . $e->getMessage());
@@ -122,6 +125,7 @@ class SuratController extends Controller
     public function update(SuratUpdateRequest $request, Surat $surat)
     {
         try {
+            $oldValues = $surat->toArray();
             $validated = $request->validated();
 
             if (empty($validated['tanggal_surat'])) {
@@ -129,6 +133,8 @@ class SuratController extends Controller
             }
 
             $surat->update($validated);
+
+            ActivityLog::logUpdate($surat, $oldValues, "Memperbarui surat: {$surat->nomor_surat}");
 
             return redirect()->route('surat.show', $surat)->with('success', 'Data surat diperbarui.');
         } catch (\Exception $e) {
@@ -140,7 +146,9 @@ class SuratController extends Controller
     public function destroy(Surat $surat)
     {
         try {
+            ActivityLog::logDelete($surat, "Menghapus surat: {$surat->nomor_surat}");
             $surat->delete();
+
             return redirect()->route('surat.index')->with('success', 'Surat dihapus.');
         } catch (\Exception $e) {
             Log::error('Error deleting surat: ' . $e->getMessage());
@@ -156,6 +164,10 @@ class SuratController extends Controller
                 'ids.*' => 'exists:surat,id',
             ]);
 
+            $surats = Surat::whereIn('id', $validated['ids'])->get();
+            foreach ($surats as $s) {
+                ActivityLog::logDelete($s, "Menghapus surat (bulk): {$s->nomor_surat}");
+            }
             Surat::whereIn('id', $validated['ids'])->delete();
 
             return response()->json(['success' => true, 'message' => count($validated['ids']) . ' surat berhasil dihapus.']);
@@ -168,7 +180,11 @@ class SuratController extends Controller
     public function approve(Surat $surat)
     {
         try {
+            $oldValues = $surat->toArray();
             $surat->update(['status' => 'approved']);
+
+            ActivityLog::log('approve', "Menyetujui surat: {$surat->nomor_surat}", $surat, $oldValues, $surat->toArray());
+
             return back()->with('success', 'Surat telah disetujui.');
         } catch (\Exception $e) {
             Log::error('Error approving surat: ' . $e->getMessage());

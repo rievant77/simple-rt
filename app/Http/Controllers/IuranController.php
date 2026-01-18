@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Iuran;
 use App\Models\KartuKeluarga;
 use App\Models\JenisIuran;
+use App\Models\ActivityLog;
 use App\Http\Requests\IuranStoreRequest;
 use App\Http\Requests\IuranUpdateRequest;
 use Illuminate\Http\Request;
@@ -132,7 +133,9 @@ class IuranController extends Controller
                 $validated['tanggal_bayar'] = Carbon::now();
             }
 
-            Iuran::create($validated);
+            $iuran = Iuran::create($validated);
+
+            ActivityLog::logCreate($iuran, "Menambahkan iuran untuk KK ID: {$iuran->kartu_keluarga_id}");
 
             return redirect()->route('iuran.index', ['bulan' => $validated['bulan'], 'tahun' => $validated['tahun']])
                 ->with('success', 'Data iuran berhasil ditambahkan.');
@@ -153,6 +156,7 @@ class IuranController extends Controller
     public function update(IuranUpdateRequest $request, Iuran $iuran)
     {
         try {
+            $oldValues = $iuran->toArray();
             $validated = $request->validated();
 
             if ($validated['status'] === 'lunas' && empty($validated['tanggal_bayar'])) {
@@ -160,6 +164,8 @@ class IuranController extends Controller
             }
 
             $iuran->update($validated);
+
+            ActivityLog::logUpdate($iuran, $oldValues, "Memperbarui iuran ID: {$iuran->id}");
 
             return redirect()->route('iuran.index', ['bulan' => $iuran->bulan, 'tahun' => $iuran->tahun])
                 ->with('success', 'Data iuran berhasil diperbarui.');
@@ -174,6 +180,8 @@ class IuranController extends Controller
         try {
             $bulan = $iuran->bulan;
             $tahun = $iuran->tahun;
+
+            ActivityLog::logDelete($iuran, "Menghapus iuran ID: {$iuran->id}");
             $iuran->delete();
 
             return redirect()->route('iuran.index', ['bulan' => $bulan, 'tahun' => $tahun])
@@ -192,6 +200,10 @@ class IuranController extends Controller
                 'ids.*' => 'exists:iuran,id',
             ]);
 
+            $iurans = Iuran::whereIn('id', $validated['ids'])->get();
+            foreach ($iurans as $iuran) {
+                ActivityLog::logDelete($iuran, "Menghapus iuran (bulk) ID: {$iuran->id}");
+            }
             Iuran::whereIn('id', $validated['ids'])->delete();
 
             return response()->json(['success' => true, 'message' => count($validated['ids']) . ' data iuran berhasil dihapus.']);
@@ -215,6 +227,8 @@ class IuranController extends Controller
             }
 
             $filename = 'iuran' . $jenisNama . '-' . ($bulan ? sprintf('%02d-', $bulan) : '') . $tahun . '.xlsx';
+
+            ActivityLog::log('export', 'Mengekspor data iuran ke Excel');
 
             return \Maatwebsite\Excel\Facades\Excel::download(
                 new \App\Exports\IuranExport($bulan, $tahun, $jenisIuranId),

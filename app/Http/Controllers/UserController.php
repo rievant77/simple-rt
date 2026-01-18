@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use App\Models\ActivityLog;
 use App\Http\Requests\UserStoreRequest;
 use App\Http\Requests\UserUpdateRequest;
 use Illuminate\Http\Request;
@@ -52,6 +53,8 @@ class UserController extends Controller
 
             User::create($validated);
 
+            ActivityLog::logCreate(User::latest()->first(), "Menambahkan user: {$validated['name']}");
+
             return redirect()->route('users.index')->with('success', 'User berhasil ditambahkan.');
         } catch (\Exception $e) {
             Log::error('Error storing user: ' . $e->getMessage());
@@ -76,6 +79,7 @@ class UserController extends Controller
     public function update(UserUpdateRequest $request, User $user)
     {
         try {
+            $oldValues = $user->toArray();
             $validated = $request->validated();
 
             if ($request->hasFile('tanda_tangan')) {
@@ -95,6 +99,8 @@ class UserController extends Controller
             }
 
             $user->update($validated);
+
+            ActivityLog::logUpdate($user, $oldValues, "Memperbarui user: {$user->name}");
 
             return redirect()->route('users.index')->with('success', 'User berhasil diperbarui.');
         } catch (\Exception $e) {
@@ -116,6 +122,7 @@ class UserController extends Controller
                 unlink(public_path($user->tanda_tangan));
             }
 
+            ActivityLog::logDelete($user, "Menghapus user: {$user->name}");
             $user->delete();
 
             return redirect()->route('users.index')->with('success', 'User berhasil dihapus.');

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\KartuKeluarga;
+use App\Models\ActivityLog;
 use App\Http\Requests\KartuKeluargaStoreRequest;
 use App\Http\Requests\KartuKeluargaUpdateRequest;
 use Illuminate\Http\Request;
@@ -12,6 +13,8 @@ class KartuKeluargaController extends Controller
 {
     public function index(Request $request)
     {
+        $this->authorize('viewAny', KartuKeluarga::class);
+
         $query = KartuKeluarga::with(['kepalaKeluarga', 'anggota']);
 
         if ($request->filled('search')) {
@@ -42,13 +45,20 @@ class KartuKeluargaController extends Controller
 
     public function create()
     {
+        $this->authorize('create', KartuKeluarga::class);
+
         return view('admin.kk.create');
     }
 
     public function store(KartuKeluargaStoreRequest $request)
     {
+        $this->authorize('create', KartuKeluarga::class);
+
         try {
-            KartuKeluarga::create($request->validated());
+            $kk = KartuKeluarga::create($request->validated());
+
+            ActivityLog::logCreate($kk, "Menambahkan Kartu Keluarga: {$kk->no_kk}");
+
             return redirect()->route('kk.index')->with('success', 'Kartu Keluarga berhasil ditambahkan.');
         } catch (\Exception $e) {
             Log::error('Error storing KK: ' . $e->getMessage());
@@ -58,19 +68,29 @@ class KartuKeluargaController extends Controller
 
     public function show(KartuKeluarga $kk)
     {
+        $this->authorize('view', $kk);
+
         $kk->load(['anggota', 'iuran.jenisIuran']);
         return view('admin.kk.show', compact('kk'));
     }
 
     public function edit(KartuKeluarga $kk)
     {
+        $this->authorize('update', $kk);
+
         return view('admin.kk.edit', compact('kk'));
     }
 
     public function update(KartuKeluargaUpdateRequest $request, KartuKeluarga $kk)
     {
+        $this->authorize('update', $kk);
+
         try {
+            $oldValues = $kk->toArray();
             $kk->update($request->validated());
+
+            ActivityLog::logUpdate($kk, $oldValues, "Memperbarui Kartu Keluarga: {$kk->no_kk}");
+
             return redirect()->route('kk.index')->with('success', 'Kartu Keluarga berhasil diperbarui.');
         } catch (\Exception $e) {
             Log::error('Error updating KK: ' . $e->getMessage());
@@ -80,8 +100,12 @@ class KartuKeluargaController extends Controller
 
     public function destroy(KartuKeluarga $kk)
     {
+        $this->authorize('delete', $kk);
+
         try {
+            ActivityLog::logDelete($kk, "Menghapus Kartu Keluarga: {$kk->no_kk}");
             $kk->delete();
+
             return redirect()->route('kk.index')->with('success', 'Kartu Keluarga berhasil dihapus.');
         } catch (\Exception $e) {
             Log::error('Error deleting KK: ' . $e->getMessage());
@@ -91,13 +115,19 @@ class KartuKeluargaController extends Controller
 
     public function bulkDestroy(Request $request)
     {
+        $this->authorize('delete', KartuKeluarga::class);
+
         try {
             $validated = $request->validate([
                 'ids' => 'required|array',
                 'ids.*' => 'exists:kartu_keluarga,id',
             ]);
 
-            KartuKeluarga::whereIn('id', $validated['ids'])->delete();
+            $kks = KartuKeluarga::whereIn('id', $validated['ids'])->get();
+            foreach ($kks as $kk) {
+                ActivityLog::logDelete($kk, "Menghapus Kartu Keluarga (bulk): {$kk->no_kk}");
+                $kk->delete();
+            }
 
             return response()->json(['success' => true, 'message' => count($validated['ids']) . ' data KK berhasil dihapus.']);
         } catch (\Exception $e) {
@@ -108,7 +138,11 @@ class KartuKeluargaController extends Controller
 
     public function export()
     {
+        $this->authorize('viewAny', KartuKeluarga::class);
+
         try {
+            ActivityLog::log('export', 'Mengekspor data Kartu Keluarga ke Excel');
+
             return \Maatwebsite\Excel\Facades\Excel::download(
                 new \App\Exports\KartuKeluargaExport,
                 'data-kk-' . date('Y-m-d') . '.xlsx'
@@ -121,12 +155,17 @@ class KartuKeluargaController extends Controller
 
     public function import(Request $request)
     {
+        $this->authorize('create', KartuKeluarga::class);
+
         $request->validate([
             'file' => 'required|mimes:xlsx,xls,csv|max:10240',
         ]);
 
         try {
             \Maatwebsite\Excel\Facades\Excel::import(new \App\Imports\KartuKeluargaImport, $request->file('file'));
+
+            ActivityLog::log('import', 'Mengimport data Kartu Keluarga dari file Excel');
+
             return redirect()->route('kk.index')->with('success', 'Data KK berhasil diimport.');
         } catch (\Maatwebsite\Excel\Validators\ValidationException $e) {
             $failures = $e->failures();

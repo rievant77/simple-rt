@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Pengeluaran;
+use App\Models\ActivityLog;
 use App\Http\Requests\PengeluaranStoreRequest;
 use App\Http\Requests\PengeluaranUpdateRequest;
 use Illuminate\Http\Request;
@@ -54,7 +55,9 @@ class PengeluaranController extends Controller
                 $validated['bukti_foto'] = 'uploads/bukti_pengeluaran/' . $filename;
             }
 
-            Pengeluaran::create($validated);
+            $pengeluaran = Pengeluaran::create($validated);
+
+            ActivityLog::logCreate($pengeluaran, "Menambahkan pengeluaran: {$validated['judul']}");
 
             return redirect()->route('pengeluaran.index')->with('success', 'Data pengeluaran berhasil disimpan.');
         } catch (\Exception $e) {
@@ -76,6 +79,7 @@ class PengeluaranController extends Controller
     public function update(PengeluaranUpdateRequest $request, Pengeluaran $pengeluaran)
     {
         try {
+            $oldValues = $pengeluaran->toArray();
             $validated = $request->validated();
 
             if ($request->hasFile('bukti_foto')) {
@@ -91,6 +95,8 @@ class PengeluaranController extends Controller
 
             $pengeluaran->update($validated);
 
+            ActivityLog::logUpdate($pengeluaran, $oldValues, "Memperbarui pengeluaran: {$pengeluaran->judul}");
+
             return redirect()->route('pengeluaran.index')->with('success', 'Data pengeluaran berhasil diperbarui.');
         } catch (\Exception $e) {
             Log::error('Error updating pengeluaran: ' . $e->getMessage());
@@ -105,6 +111,7 @@ class PengeluaranController extends Controller
                 unlink(public_path($pengeluaran->bukti_foto));
             }
 
+            ActivityLog::logDelete($pengeluaran, "Menghapus pengeluaran: {$pengeluaran->judul}");
             $pengeluaran->delete();
 
             return redirect()->route('pengeluaran.index')->with('success', 'Data pengeluaran berhasil dihapus.');
@@ -127,6 +134,7 @@ class PengeluaranController extends Controller
                 if ($pengeluaran->bukti_foto && file_exists(public_path($pengeluaran->bukti_foto))) {
                     unlink(public_path($pengeluaran->bukti_foto));
                 }
+                ActivityLog::logDelete($pengeluaran, "Menghapus pengeluaran (bulk): {$pengeluaran->judul}");
                 $pengeluaran->delete();
             }
 

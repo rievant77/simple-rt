@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Warga;
 use App\Models\KartuKeluarga;
+use App\Models\ActivityLog;
 use App\Http\Requests\WargaStoreRequest;
 use App\Http\Requests\WargaUpdateRequest;
 use Illuminate\Http\Request;
@@ -13,6 +14,8 @@ class WargaController extends Controller
 {
     public function index(Request $request)
     {
+        $this->authorize('viewAny', Warga::class);
+
         $query = Warga::with('kartuKeluarga');
 
         // Search
@@ -58,12 +61,16 @@ class WargaController extends Controller
 
     public function create()
     {
+        $this->authorize('create', Warga::class);
+
         $kartuKeluarga = KartuKeluarga::orderBy('no_kk')->get();
         return view('admin.warga.create', compact('kartuKeluarga'));
     }
 
     public function store(WargaStoreRequest $request)
     {
+        $this->authorize('create', Warga::class);
+
         try {
             $validated = $request->validated();
 
@@ -88,7 +95,9 @@ class WargaController extends Controller
                 $validated['foto'] = 'warga/' . $filename;
             }
 
-            Warga::create($validated);
+            $warga = Warga::create($validated);
+
+            ActivityLog::logCreate($warga, "Menambahkan data warga: {$warga->nama}");
 
             return redirect()->route('warga.index')->with('success', 'Data warga berhasil ditambahkan.');
         } catch (\Exception $e) {
@@ -99,19 +108,26 @@ class WargaController extends Controller
 
     public function show(Warga $warga)
     {
+        $this->authorize('view', $warga);
+
         $warga->load(['kartuKeluarga', 'bantuan', 'surat']);
         return view('admin.warga.show', compact('warga'));
     }
 
     public function edit(Warga $warga)
     {
+        $this->authorize('update', $warga);
+
         $kartuKeluarga = KartuKeluarga::orderBy('no_kk')->get();
         return view('admin.warga.edit', compact('warga', 'kartuKeluarga'));
     }
 
     public function update(WargaUpdateRequest $request, Warga $warga)
     {
+        $this->authorize('update', $warga);
+
         try {
+            $oldValues = $warga->toArray();
             $validated = $request->validated();
 
             // Handle cropped base64 image
@@ -146,6 +162,8 @@ class WargaController extends Controller
 
             $warga->update($validated);
 
+            ActivityLog::logUpdate($warga, $oldValues, "Memperbarui data warga: {$warga->nama}");
+
             return redirect()->route('warga.index')->with('success', 'Data warga berhasil diperbarui.');
         } catch (\Exception $e) {
             Log::error('Error updating warga: ' . $e->getMessage());
@@ -155,11 +173,16 @@ class WargaController extends Controller
 
     public function destroy(Warga $warga)
     {
+        $this->authorize('delete', $warga);
+
         try {
+            $wargaNama = $warga->nama;
             if ($warga->foto && file_exists(public_path($warga->foto))) {
                 unlink(public_path($warga->foto));
             }
+            ActivityLog::logDelete($warga, "Menghapus data warga: {$wargaNama}");
             $warga->delete();
+
             return redirect()->route('warga.index')->with('success', 'Data warga berhasil dihapus.');
         } catch (\Exception $e) {
             Log::error('Error deleting warga: ' . $e->getMessage());
@@ -169,6 +192,8 @@ class WargaController extends Controller
 
     public function bulkDestroy(Request $request)
     {
+        $this->authorize('delete', Warga::class);
+
         try {
             $validated = $request->validate([
                 'ids' => 'required|array',
@@ -180,6 +205,7 @@ class WargaController extends Controller
                 if ($warga->foto && file_exists(public_path($warga->foto))) {
                     unlink(public_path($warga->foto));
                 }
+                ActivityLog::logDelete($warga, "Menghapus data warga (bulk): {$warga->nama}");
                 $warga->delete();
             }
 
@@ -192,7 +218,11 @@ class WargaController extends Controller
 
     public function export()
     {
+        $this->authorize('export', Warga::class);
+
         try {
+            ActivityLog::log('export', 'Mengekspor data warga ke Excel');
+
             return \Maatwebsite\Excel\Facades\Excel::download(new \App\Exports\WargaExport, 'data-warga-' . date('Y-m-d') . '.xlsx');
         } catch (\Exception $e) {
             Log::error('Error exporting warga: ' . $e->getMessage());
@@ -202,12 +232,16 @@ class WargaController extends Controller
 
     public function import(Request $request)
     {
+        $this->authorize('import', Warga::class);
+
         $request->validate([
             'file' => 'required|mimes:xlsx,xls,csv|max:10240',
         ]);
 
         try {
             \Maatwebsite\Excel\Facades\Excel::import(new \App\Imports\WargaImport, $request->file('file'));
+
+            ActivityLog::log('import', 'Mengimport data warga dari file Excel');
             return redirect()->route('warga.index')->with('success', 'Data warga berhasil diimport.');
         } catch (\Maatwebsite\Excel\Validators\ValidationException $e) {
             $failures = $e->failures();

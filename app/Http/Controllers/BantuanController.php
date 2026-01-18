@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Bantuan;
 use App\Models\Warga;
+use App\Models\ActivityLog;
 use App\Http\Requests\BantuanStoreRequest;
 use App\Http\Requests\BantuanUpdateRequest;
 use Illuminate\Http\Request;
@@ -38,7 +39,10 @@ class BantuanController extends Controller
     public function store(BantuanStoreRequest $request)
     {
         try {
-            Bantuan::create($request->validated());
+            $bantuan = Bantuan::create($request->validated());
+
+            ActivityLog::logCreate($bantuan, "Menambahkan bantuan untuk warga ID: {$bantuan->warga_id}");
+
             return redirect()->route('bantuan.index')->with('success', 'Data bantuan berhasil dicatat.');
         } catch (\Exception $e) {
             Log::error('Error storing bantuan: ' . $e->getMessage());
@@ -61,7 +65,11 @@ class BantuanController extends Controller
     public function update(BantuanUpdateRequest $request, Bantuan $bantuan)
     {
         try {
+            $oldValues = $bantuan->toArray();
             $bantuan->update($request->validated());
+
+            ActivityLog::logUpdate($bantuan, $oldValues, "Memperbarui bantuan ID: {$bantuan->id}");
+
             return redirect()->route('bantuan.index')->with('success', 'Data bantuan berhasil diperbarui.');
         } catch (\Exception $e) {
             Log::error('Error updating bantuan: ' . $e->getMessage());
@@ -72,7 +80,9 @@ class BantuanController extends Controller
     public function destroy(Bantuan $bantuan)
     {
         try {
+            ActivityLog::logDelete($bantuan, "Menghapus bantuan ID: {$bantuan->id}");
             $bantuan->delete();
+
             return redirect()->route('bantuan.index')->with('success', 'Data bantuan dihapus.');
         } catch (\Exception $e) {
             Log::error('Error deleting bantuan: ' . $e->getMessage());
@@ -103,6 +113,10 @@ class BantuanController extends Controller
                 'ids.*' => 'exists:bantuan,id'
             ]);
 
+            $bantuans = Bantuan::whereIn('id', $validated['ids'])->get();
+            foreach ($bantuans as $b) {
+                ActivityLog::logDelete($b, "Menghapus bantuan (bulk) ID: {$b->id}");
+            }
             Bantuan::whereIn('id', $validated['ids'])->delete();
 
             return response()->json([
