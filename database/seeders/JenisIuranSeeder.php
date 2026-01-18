@@ -12,32 +12,26 @@ class JenisIuranSeeder extends Seeder
         $jenisIuran = [
             [
                 'nama' => 'Iuran Sampah',
-                'nominal' => 50000,
+                'nominal' => 3000,
                 'deskripsi' => 'Iuran bulanan untuk pengelolaan sampah RT',
                 'is_active' => true,
             ],
             [
                 'nama' => 'Iuran Keamanan',
-                'nominal' => 50000,
+                'nominal' => 10000,
                 'deskripsi' => 'Iuran bulanan untuk keamanan lingkungan',
                 'is_active' => true,
             ],
             [
                 'nama' => 'Iuran Sosial',
-                'nominal' => 25000,
+                'nominal' => 5000,
                 'deskripsi' => 'Iuran untuk dana sosial (santunan, dll)',
-                'is_active' => true,
-            ],
-            [
-                'nama' => 'Iuran PJU',
-                'nominal' => 10000,
-                'deskripsi' => 'Iuran Penerangan Jalan Umum',
                 'is_active' => true,
             ],
         ];
 
         foreach ($jenisIuran as $jenis) {
-            JenisIuran::create($jenis);
+            JenisIuran::firstOrCreate(['nama' => $jenis['nama']], $jenis);
         }
     }
 }
