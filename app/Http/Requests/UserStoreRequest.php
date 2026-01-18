@@ -16,7 +16,7 @@ class UserStoreRequest extends FormRequest
         return [
             'name' => 'required|string|max:255',
             'email' => 'required|email|unique:users,email',
-            'role' => 'required|in:superuser,ketua_rt,sekretaris,bendahara',
+            'role' => 'required|in:superuser,ketua_rt,wakil_rt,sekretaris,bendahara',
             'jabatan' => 'nullable|string|max:255',
             'tanda_tangan' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048',
             'password' => 'required|string|min:8|confirmed',

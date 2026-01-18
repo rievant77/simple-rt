@@ -23,7 +23,7 @@ class UserUpdateRequest extends FormRequest
                 'email',
                 Rule::unique('users')->ignore($userId),
             ],
-            'role' => 'required|in:superuser,ketua_rt,sekretaris,bendahara',
+            'role' => 'required|in:superuser,ketua_rt,wakil_rt,sekretaris,bendahara',
             'jabatan' => 'nullable|string|max:255',
             'tanda_tangan' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048',
             'password' => 'nullable|string|min:8|confirmed',

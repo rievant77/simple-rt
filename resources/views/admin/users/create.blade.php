@@ -36,6 +36,7 @@
                 <select name="role" required class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
                     <option value="superuser" {{ old('role') == 'superuser' ? 'selected' : '' }}>Superuser</option>
                     <option value="ketua_rt" {{ old('role') == 'ketua_rt' ? 'selected' : '' }}>Ketua RT</option>
+                    <option value="wakil_rt" {{ old('role') == 'wakil_rt' ? 'selected' : '' }}>Wakil Ketua RT</option>
                     <option value="sekretaris" {{ old('role') == 'sekretaris' ? 'selected' : '' }}>Sekretaris</option>
                     <option value="bendahara" {{ old('role') == 'bendahara' ? 'selected' : '' }}>Bendahara</option>
                 </select>
