@@ -17,14 +17,41 @@ class KartuKeluargaController extends Controller
 
         $query = KartuKeluarga::with(['kepalaKeluarga', 'anggota']);
 
+        // Smart Search - supports queries like "anggota 2", "rt 01", "kepala john"
         if ($request->filled('search')) {
-            $search = $request->search;
+            $search = trim($request->search);
             $query->where(function ($q) use ($search) {
-                $q->where('no_kk', 'like', "%{$search}%")
-                    ->orWhere('alamat', 'like', "%{$search}%")
-                    ->orWhereHas('kepalaKeluarga', function ($q2) use ($search) {
-                        $q2->where('nama', 'like', "%{$search}%");
-                    });
+                // Parse smart search patterns
+                $patterns = [
+                    '/^anggota\s+(\d+)$/i' => fn($matches, $q) => $q->has('anggota', '=', (int)$matches[1]),
+                    '/^anggota\s*>\s*(\d+)$/i' => fn($matches, $q) => $q->has('anggota', '>', (int)$matches[1]),
+                    '/^anggota\s*<\s*(\d+)$/i' => fn($matches, $q) => $q->has('anggota', '<', (int)$matches[1]),
+                    '/^anggota\s*>=\s*(\d+)$/i' => fn($matches, $q) => $q->has('anggota', '>=', (int)$matches[1]),
+                    '/^anggota\s*<=\s*(\d+)$/i' => fn($matches, $q) => $q->has('anggota', '<=', (int)$matches[1]),
+                    '/^rt\s+(\d+)$/i' => fn($matches, $q) => $q->where('rt', $matches[1]),
+                    '/^rw\s+(\d+)$/i' => fn($matches, $q) => $q->where('rw', $matches[1]),
+                    '/^kepala\s+(.+)$/i' => fn($matches, $q) => $q->whereHas('kepalaKeluarga', fn($k) => $k->where('nama', 'like', '%' . trim($matches[1]) . '%')),
+                    '/^alamat\s+(.+)$/i' => fn($matches, $q) => $q->where('alamat', 'like', '%' . trim($matches[1]) . '%'),
+                    '/^no\s+(.+)$/i' => fn($matches, $q) => $q->where('no_kk', 'like', '%' . trim($matches[1]) . '%'),
+                ];
+
+                $matched = false;
+                foreach ($patterns as $pattern => $handler) {
+                    if (preg_match($pattern, $search, $matches)) {
+                        $handler($matches, $q);
+                        $matched = true;
+                        break;
+                    }
+                }
+
+                // Default: search in common fields
+                if (!$matched) {
+                    $q->where('no_kk', 'like', "%{$search}%")
+                        ->orWhere('alamat', 'like', "%{$search}%")
+                        ->orWhereHas('kepalaKeluarga', function ($q2) use ($search) {
+                            $q2->where('nama', 'like', "%{$search}%");
+                        });
+                }
             });
         }
 

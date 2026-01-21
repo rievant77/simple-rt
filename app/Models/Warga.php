@@ -14,6 +14,8 @@ class Warga extends Model
     protected $fillable = [
         'kartu_keluarga_id',
         'nik',
+        'nama_depan',
+        'nama_belakang',
         'nama',
         'nama_alias',
         'jenis_kelamin',
@@ -49,6 +51,14 @@ class Warga extends Model
         'is_disabilitas' => 'boolean',
         'is_janda_duda' => 'boolean',
     ];
+
+    protected $appends = ['nama_lengkap'];
+
+    // Accessor untuk nama lengkap (gabungan nama depan + belakang)
+    public function getNamaLengkapAttribute(): string
+    {
+        return trim($this->nama_depan . ' ' . ($this->nama_belakang ?? ''));
+    }
 
     public function kartuKeluarga(): BelongsTo
     {

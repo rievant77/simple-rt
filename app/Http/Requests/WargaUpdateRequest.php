@@ -25,7 +25,8 @@ class WargaUpdateRequest extends FormRequest
                 'regex:/^[0-9]+$/',
                 Rule::unique('warga')->ignore($wargaId),
             ],
-            'nama' => 'required|string|max:255',
+            'nama_depan' => 'required|string|max:100',
+            'nama_belakang' => 'nullable|string|max:100',
             'nama_alias' => 'nullable|string|max:100',
             'jenis_kelamin' => 'required|in:L,P',
             'tempat_lahir' => 'required|string|max:255',
@@ -56,7 +57,9 @@ class WargaUpdateRequest extends FormRequest
             'nik.size' => 'NIK harus 16 digit.',
             'nik.unique' => 'NIK sudah terdaftar.',
             'nik.regex' => 'NIK hanya boleh berisi angka.',
-            'nama.required' => 'Nama wajib diisi.',
+            'nama_depan.required' => 'Nama depan wajib diisi.',
+            'nama_depan.max' => 'Nama depan maksimal 100 karakter.',
+            'nama_belakang.max' => 'Nama belakang maksimal 100 karakter.',
             'tanggal_lahir.before_or_equal' => 'Tanggal lahir tidak boleh lebih dari hari ini.',
             'no_hp.regex' => 'Nomor HP hanya boleh berisi angka.',
             'kartu_keluarga_id.required' => 'Kartu Keluarga wajib dipilih.',
@@ -70,6 +73,8 @@ class WargaUpdateRequest extends FormRequest
             'is_kepala_keluarga' => $this->boolean('is_kepala_keluarga'),
             'is_disabilitas' => $this->boolean('is_disabilitas'),
             'is_janda_duda' => $this->boolean('is_janda_duda'),
+            // Generate nama from nama_depan + nama_belakang for backward compatibility
+            'nama' => trim(($this->nama_depan ?? '') . ' ' . ($this->nama_belakang ?? '')),
         ]);
     }
 }

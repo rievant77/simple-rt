@@ -10,16 +10,30 @@
     <span class="text-blue-600">Data Warga</span>
 @endsection
 
+@php
+    $currentSort = request('sort', 'nama');
+    $currentOrder = request('order', 'asc');
+    $nextOrder = $currentOrder === 'asc' ? 'desc' : 'asc';
+
+    function sortUrl($field) {
+        $params = request()->all();
+        $params['sort'] = $field;
+        $params['order'] = (request('sort') === $field && request('order', 'asc') === 'asc') ? 'desc' : 'asc';
+        return request()->url() . '?' . http_build_query($params);
+    }
+
+    function sortIcon($field) {
+        if (request('sort') !== $field) return '<i class="fas fa-sort text-gray-300 ml-1"></i>';
+        return request('order', 'asc') === 'asc'
+            ? '<i class="fas fa-sort-up text-blue-600 ml-1"></i>'
+            : '<i class="fas fa-sort-down text-blue-600 ml-1"></i>';
+    }
+@endphp
+
 @section('content')
 <div x-data="{
     selectedIds: [],
     allIds: @json($warga->pluck('id')),
-    pressTimer: null,
-    isPressing: false,
-    pressProgress: 0,
-    pressingId: null,
-    justSelected: false,
-    pressStartTime: 0,
     get allSelected() { return this.allIds.length > 0 && this.selectedIds.length === this.allIds.length },
     toggleAll() {
         if (this.allSelected) {
@@ -34,64 +48,6 @@
         } else {
             this.selectedIds.push(id);
         }
-    },
-    startPress(id, detailUrl) {
-        this.isPressing = true;
-        this.pressingId = id;
-        this.pressProgress = 0;
-        this.justSelected = false;
-        this.pressStartTime = Date.now();
-        this.currentDetailUrl = detailUrl;
-        const animate = () => {
-            if (!this.isPressing) return;
-            const elapsed = Date.now() - this.pressStartTime;
-            this.pressProgress = Math.min((elapsed / 400) * 100, 100);
-            if (elapsed >= 400) {
-                this.toggleItem(id);
-                this.justSelected = true;
-                this.cancelPress();
-            } else {
-                requestAnimationFrame(animate);
-            }
-        };
-        requestAnimationFrame(animate);
-    },
-    endPress(id, detailUrl) {
-        const elapsed = Date.now() - this.pressStartTime;
-        const wasShortTap = elapsed < 400 && this.isPressing;
-        this.cancelPress();
-
-        // If it was a short tap, handle as click
-        if (wasShortTap) {
-            this.handleClick(id, detailUrl);
-        }
-    },
-    cancelPress() {
-        this.isPressing = false;
-        this.pressProgress = 0;
-        this.pressingId = null;
-    },
-    handleClick(id, detailUrl) {
-        // Skip if just selected via long press
-        if (this.justSelected) {
-            this.justSelected = false;
-            return;
-        }
-        // If this item is already selected, deselect it
-        if (this.selectedIds.includes(id)) {
-            this.selectedIds = this.selectedIds.filter(i => i !== id);
-        }
-        // If there are other selected items, add this to selection
-        else if (this.selectedIds.length > 0) {
-            this.selectedIds.push(id);
-        }
-        // No selection mode - go to detail
-        else {
-            window.location.href = detailUrl;
-        }
-    },
-    clearSelection() {
-        this.selectedIds = [];
     },
     async bulkDelete() {
         if (this.selectedIds.length === 0) return;
@@ -127,7 +83,7 @@
         <form method="GET" class="flex flex-col md:flex-row gap-3 flex-1">
             <div class="relative flex-1 max-w-md">
                 <input type="text" name="search" value="{{ request('search') }}"
-                       placeholder="Cari NIK, Nama, atau No. HP..."
+                       placeholder="Cari: nama, nik, atau 'usia 63', 'status tetap'..."
                        class="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
                 <i class="fas fa-search absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"></i>
             </div>
@@ -180,6 +136,16 @@
         @endif
     </div>
 
+    <!-- Search Help Tooltip -->
+    <div class="mb-4 text-sm text-gray-500 bg-gray-50 p-3 rounded-lg">
+        <i class="fas fa-lightbulb text-yellow-500 mr-1"></i>
+        <strong>Tips Pencarian:</strong> Gunakan format seperti <code class="bg-gray-200 px-1 rounded">usia 63</code>,
+        <code class="bg-gray-200 px-1 rounded">usia > 50</code>,
+        <code class="bg-gray-200 px-1 rounded">jk L</code>,
+        <code class="bg-gray-200 px-1 rounded">status tetap</code>,
+        <code class="bg-gray-200 px-1 rounded">alamat jl. merdeka</code>
+    </div>
+
     <!-- Import Modal -->
     <dialog x-ref="importModal" class="rounded-xl p-0 backdrop:bg-black/50 max-w-md w-full">
         <div class="p-6">
@@ -213,9 +179,9 @@
         </div>
     </dialog>
 
-    <!-- Desktop Table View -->
-    <div class="hidden md:block bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
-        <table class="w-full">
+    <!-- Table View -->
+    <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-x-auto">
+        <table class="w-full min-w-[800px]">
             <thead class="bg-gray-50">
                 <tr>
                     @if(Auth::user()->canManageWarga())
@@ -224,22 +190,46 @@
                                class="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500">
                     </th>
                     @endif
-                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase w-40">NIK</th>
-                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Nama</th>
-                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">L/P</th>
-                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Usia</th>
+                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase w-40">
+                        <a href="{{ sortUrl('nik') }}" class="flex items-center hover:text-blue-600">
+                            NIK {!! sortIcon('nik') !!}
+                        </a>
+                    </th>
+                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                        <a href="{{ sortUrl('nama') }}" class="flex items-center hover:text-blue-600">
+                            Nama {!! sortIcon('nama') !!}
+                        </a>
+                    </th>
+                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                        <a href="{{ sortUrl('jenis_kelamin') }}" class="flex items-center hover:text-blue-600">
+                            L/P {!! sortIcon('jenis_kelamin') !!}
+                        </a>
+                    </th>
+                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                        <a href="{{ sortUrl('usia') }}" class="flex items-center hover:text-blue-600">
+                            Usia {!! sortIcon('usia') !!}
+                        </a>
+                    </th>
                     <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">No. HP</th>
-                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Status</th>
+                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                        <a href="{{ sortUrl('status_tinggal') }}" class="flex items-center hover:text-blue-600">
+                            Status {!! sortIcon('status_tinggal') !!}
+                        </a>
+                    </th>
                     <th class="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase no-sort">Aksi</th>
                 </tr>
             </thead>
             <tbody class="divide-y divide-gray-200">
                 @forelse($warga as $w)
-                <tr class="hover:bg-gray-50" :class="{ 'bg-blue-50': selectedIds.includes({{ $w->id }}) }">
+                <tr class="hover:bg-gray-50 cursor-pointer"
+                    @if(Auth::user()->canManageWarga())
+                    @dblclick="toggleItem({{ $w->id }})"
+                    @endif
+                    :class="{ 'bg-blue-50': selectedIds.includes({{ $w->id }}) }">
                     @if(Auth::user()->canManageWarga())
                     <td class="px-4 py-3">
                         <input type="checkbox" :checked="selectedIds.includes({{ $w->id }})"
-                               @click="toggleItem({{ $w->id }})"
+                               @click.stop="toggleItem({{ $w->id }})"
                                class="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500">
                     </td>
                     @endif
@@ -249,15 +239,15 @@
                             @if($w->foto)
                                 <img class="h-8 w-8 rounded-full object-cover mr-3 border border-gray-200"
                                      src="{{ asset('uploads/' . $w->foto) }}"
-                                     alt="{{ $w->nama }}"
-                                     onerror="this.onerror=null; this.src='https://ui-avatars.com/api/?name={{ urlencode($w->nama) }}&background=random&size=64&bold=true'">
+                                     alt="{{ $w->nama_lengkap }}"
+                                     onerror="this.onerror=null; this.src='https://ui-avatars.com/api/?name={{ urlencode($w->nama_lengkap) }}&background=random&size=64&bold=true'">
                             @else
                                 <img class="h-8 w-8 rounded-full object-cover mr-3 border border-gray-200"
-                                     src="https://ui-avatars.com/api/?name={{ urlencode($w->nama) }}&background=random&size=64&bold=true"
-                                     alt="{{ $w->nama }}">
+                                     src="https://ui-avatars.com/api/?name={{ urlencode($w->nama_lengkap) }}&background=random&size=64&bold=true"
+                                     alt="{{ $w->nama_lengkap }}">
                             @endif
                             <div>
-                                <p class="text-sm font-medium text-gray-900">{{ $w->nama }}</p>
+                                <p class="text-sm font-medium text-gray-900">{{ $w->nama_lengkap }}</p>
                                 <p class="text-xs text-gray-500">{{ $w->hubungan_keluarga }}</p>
                             </div>
                         </div>
@@ -302,7 +292,7 @@
                 </tr>
                 @empty
                 <tr>
-                    <td colspan="7" class="px-4 py-8 text-center text-gray-500">
+                    <td colspan="{{ Auth::user()->canManageWarga() ? 8 : 7 }}" class="px-4 py-8 text-center text-gray-500">
                         <i class="fas fa-users text-4xl mb-2"></i>
                         <p>Belum ada data warga</p>
                     </td>
@@ -310,86 +300,6 @@
                 @endforelse
             </tbody>
         </table>
-    </div>
-
-    <!-- Mobile Card View -->
-    <div class="md:hidden space-y-3" @click.self="clearSelection()">
-        @forelse($warga as $w)
-        <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-4 relative cursor-pointer select-none"
-             @if(Auth::user()->canManageWarga())
-             @mousedown.prevent="startPress({{ $w->id }}, '{{ route('warga.show', $w) }}')"
-             @mouseup="endPress({{ $w->id }}, '{{ route('warga.show', $w) }}')"
-             @mouseleave="cancelPress()"
-             @touchstart.prevent="startPress({{ $w->id }}, '{{ route('warga.show', $w) }}')"
-             @touchend.prevent="endPress({{ $w->id }}, '{{ route('warga.show', $w) }}')"
-             @touchcancel="cancelPress()"
-             @endif
-             :class="{ 'ring-2 ring-blue-500 bg-blue-50/30': selectedIds.includes({{ $w->id }}) }">
-
-            <!-- Long Press Progress Indicator -->
-            @if(Auth::user()->canManageWarga())
-            <div x-show="isPressing && pressingId === {{ $w->id }}" x-transition
-                 class="absolute top-0 left-0 h-1 bg-blue-500 z-20 transition-all rounded-tl-xl"
-                 :style="'width: ' + pressProgress + '%'"></div>
-
-            <!-- Selected Indicator Badge -->
-            <div x-show="selectedIds.includes({{ $w->id }})" x-transition
-                 class="absolute top-0 right-0 z-10 bg-blue-600 text-white px-3 py-1 rounded-bl-xl shadow-sm">
-                <i class="fas fa-check text-xs"></i>
-            </div>
-            @endif
-            <div class="flex items-start justify-between">
-                <div class="flex items-center space-x-3">
-                    @if($w->foto)
-                        <img class="w-12 h-12 rounded-full object-cover border border-gray-200"
-                             src="{{ asset('uploads/' . $w->foto) }}"
-                             alt="{{ $w->nama }}"
-                             onerror="this.onerror=null; this.src='https://ui-avatars.com/api/?name={{ urlencode($w->nama) }}&background=random&size=128&bold=true'">
-                    @else
-                        <img class="w-12 h-12 rounded-full object-cover border border-gray-200"
-                             src="https://ui-avatars.com/api/?name={{ urlencode($w->nama) }}&background=random&size=128&bold=true"
-                             alt="{{ $w->nama }}">
-                    @endif
-                    <div>
-                        <p class="font-medium text-gray-900">{{ $w->nama }}</p>
-                        <p class="text-sm text-gray-500 font-mono">{{ $w->nik }}</p>
-                    </div>
-                </div>
-                <span class="inline-flex items-center px-2 py-1 text-xs font-medium rounded-full {{ $w->status_tinggal == 'tetap' ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800' }}">
-                    {{ ucfirst($w->status_tinggal) }}
-                </span>
-            </div>
-            <div class="mt-3 grid grid-cols-3 gap-2 text-sm">
-                <div>
-                    <p class="text-gray-500">Usia</p>
-                    <p class="font-medium">{{ $w->usia }} th</p>
-                </div>
-                <div>
-                    <p class="text-gray-500">Status</p>
-                    <p class="font-medium">{{ ucfirst(str_replace('_', ' ', $w->status_kawin)) }}</p>
-                </div>
-                <div>
-                    <p class="text-gray-500">HP</p>
-                    <p class="font-medium">{{ $w->no_hp ?? '-' }}</p>
-                </div>
-            </div>
-            <div class="mt-3 pt-3 border-t border-gray-100 flex justify-end space-x-2">
-                <a href="{{ route('warga.show', $w) }}" class="px-3 py-1 text-sm bg-blue-50 text-blue-600 rounded-lg hover:bg-blue-100">
-                    Detail
-                </a>
-                @if(Auth::user()->canManageWarga())
-                <a href="{{ route('warga.edit', $w) }}" class="px-3 py-1 text-sm bg-yellow-50 text-yellow-600 rounded-lg hover:bg-yellow-100">
-                    Edit
-                </a>
-                @endif
-            </div>
-        </div>
-        @empty
-        <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-8 text-center text-gray-500">
-            <i class="fas fa-users text-4xl mb-2"></i>
-            <p>Belum ada data warga</p>
-        </div>
-        @endforelse
     </div>
 
     <!-- Pagination -->

@@ -102,7 +102,7 @@
                                         class="flex-1 px-2 py-1 text-sm border border-gray-300 rounded focus:ring-2 focus:ring-blue-500">
                                         <option value="">-- Pilih --</option>
                                         @foreach($warga as $w)
-                                            <option value="{{ $w->id }}">{{ $w->nama_alias ?: $w->nama }}</option>
+                                            <option value="{{ $w->id }}">{{ $w->nama_lengkap }}{{ $w->nama_alias ? " ({$w->nama_alias})" : '' }}</option>
                                         @endforeach
                                     </select>
                                     <button type="button" @click="removeAnggota('{{ $hari }}', index)"

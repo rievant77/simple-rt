@@ -2,7 +2,7 @@
 
 @section('title', 'Edit Warga')
 @section('header', 'Edit Data Warga')
-@section('subheader', 'Perbarui data ' . $warga->nama)
+@section('subheader', 'Perbarui data ' . $warga->nama_lengkap)
 
 @section('breadcrumb')
     <a href="{{ route('dashboard') }}" class="hover:text-blue-600">Dashboard</a>
@@ -45,11 +45,22 @@
                     @error('nik')<p class="text-red-500 text-xs mt-1">{{ $message }}</p>@enderror
                 </div>
 
-                <!-- Nama -->
+                <!-- Nama Depan -->
                 <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-1">Nama Lengkap <span class="text-red-500">*</span></label>
-                    <input type="text" name="nama" value="{{ old('nama', $warga->nama) }}" required
-                           class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Nama Depan <span class="text-red-500">*</span></label>
+                    <input type="text" name="nama_depan" value="{{ old('nama_depan', $warga->nama_depan) }}" required maxlength="100"
+                           class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 {{ $errors->has('nama_depan') ? 'border-red-500' : 'border-gray-300' }}"
+                           placeholder="Nama depan">
+                    @error('nama_depan')<p class="text-red-500 text-xs mt-1">{{ $message }}</p>@enderror
+                </div>
+
+                <!-- Nama Belakang -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Nama Belakang</label>
+                    <input type="text" name="nama_belakang" value="{{ old('nama_belakang', $warga->nama_belakang) }}" maxlength="100"
+                           class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 {{ $errors->has('nama_belakang') ? 'border-red-500' : 'border-gray-300' }}"
+                           placeholder="Nama belakang (opsional)">
+                    @error('nama_belakang')<p class="text-red-500 text-xs mt-1">{{ $message }}</p>@enderror
                 </div>
 
                 <!-- Nama Alias / Panggilan -->

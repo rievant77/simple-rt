@@ -1,7 +1,7 @@
 @extends('layouts.admin')
 
 @section('title', 'Detail Warga')
-@section('header', $warga->nama)
+@section('header', $warga->nama_lengkap)
 @section('subheader', 'Detail data warga')
 
 @section('breadcrumb')
@@ -9,7 +9,7 @@
     <span class="mx-2">/</span>
     <a href="{{ route('warga.index') }}" class="hover:text-blue-600">Data Warga</a>
     <span class="mx-2">/</span>
-    <span class="text-blue-600">{{ $warga->nama }}</span>
+    <span class="text-blue-600">{{ $warga->nama_lengkap }}</span>
 @endsection
 
 @section('content')
@@ -37,12 +37,12 @@
                         <div class="relative w-32 h-32 md:w-40 md:h-40">
                             @if($warga->foto)
                                 <img src="{{ asset('uploads/' . $warga->foto) }}"
-                                     alt="{{ $warga->nama }}"
+                                     alt="{{ $warga->nama_lengkap }}"
                                      class="w-full h-full object-cover rounded-xl border-4 border-gray-100 shadow-sm"
-                                     onerror="this.onerror=null; this.src='https://ui-avatars.com/api/?name={{ urlencode($warga->nama) }}&background=random&size=256&bold=true'">
+                                     onerror="this.onerror=null; this.src='https://ui-avatars.com/api/?name={{ urlencode($warga->nama_lengkap) }}&background=random&size=256&bold=true'">
                             @else
-                                <img src="https://ui-avatars.com/api/?name={{ urlencode($warga->nama) }}&background=random&size=256&bold=true"
-                                     alt="{{ $warga->nama }}"
+                                <img src="https://ui-avatars.com/api/?name={{ urlencode($warga->nama_lengkap) }}&background=random&size=256&bold=true"
+                                     alt="{{ $warga->nama_lengkap }}"
                                      class="w-full h-full object-cover rounded-xl border-4 border-gray-100 shadow-sm">
                             @endif
                         </div>
@@ -55,7 +55,14 @@
                         </div>
                         <div>
                             <p class="text-sm text-gray-500">Nama Lengkap</p>
-                            <p class="font-medium text-lg">{{ $warga->nama }}</p>
+                            <p class="font-medium text-lg">{{ $warga->nama_lengkap }}</p>
+                            @if($warga->nama_alias)
+                            <p class="text-sm text-gray-500 mt-1">
+                                <i class="fas fa-quote-left text-xs text-gray-400 mr-1"></i>
+                                <span class="italic">{{ $warga->nama_alias }}</span>
+                                <i class="fas fa-quote-right text-xs text-gray-400 ml-1"></i>
+                            </p>
+                            @endif
                         </div>
                         <div>
                             <p class="text-sm text-gray-500">Jenis Kelamin</p>

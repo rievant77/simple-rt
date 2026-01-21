@@ -7,24 +7,63 @@ use App\Models\KartuKeluarga;
 use App\Models\ActivityLog;
 use App\Http\Requests\WargaStoreRequest;
 use App\Http\Requests\WargaUpdateRequest;
+use App\Services\WargaService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 
 class WargaController extends Controller
 {
+    public function __construct(
+        protected WargaService $wargaService
+    ) {}
+
     public function index(Request $request)
     {
         $this->authorize('viewAny', Warga::class);
 
         $query = Warga::with('kartuKeluarga');
 
-        // Search
+        // Smart Search - supports queries like "usia 63", "nama john", "hp 081234"
         if ($request->filled('search')) {
-            $search = $request->search;
+            $search = trim($request->search);
             $query->where(function ($q) use ($search) {
-                $q->where('nik', 'like', "%{$search}%")
-                    ->orWhere('nama', 'like', "%{$search}%")
-                    ->orWhere('no_hp', 'like', "%{$search}%");
+                // Parse smart search patterns
+                $patterns = [
+                    '/^usia\s+(\d+)$/i' => fn($matches, $q) => $q->whereRaw('TIMESTAMPDIFF(YEAR, tanggal_lahir, CURDATE()) = ?', [$matches[1]]),
+                    '/^usia\s*>\s*(\d+)$/i' => fn($matches, $q) => $q->whereRaw('TIMESTAMPDIFF(YEAR, tanggal_lahir, CURDATE()) > ?', [$matches[1]]),
+                    '/^usia\s*<\s*(\d+)$/i' => fn($matches, $q) => $q->whereRaw('TIMESTAMPDIFF(YEAR, tanggal_lahir, CURDATE()) < ?', [$matches[1]]),
+                    '/^usia\s*>=\s*(\d+)$/i' => fn($matches, $q) => $q->whereRaw('TIMESTAMPDIFF(YEAR, tanggal_lahir, CURDATE()) >= ?', [$matches[1]]),
+                    '/^usia\s*<=\s*(\d+)$/i' => fn($matches, $q) => $q->whereRaw('TIMESTAMPDIFF(YEAR, tanggal_lahir, CURDATE()) <= ?', [$matches[1]]),
+                    '/^nama\s+(.+)$/i' => fn($matches, $q) => $q->where(function($sub) use ($matches) {
+                        $sub->where('nama_depan', 'like', '%' . trim($matches[1]) . '%')
+                            ->orWhere('nama_belakang', 'like', '%' . trim($matches[1]) . '%')
+                            ->orWhere('nama', 'like', '%' . trim($matches[1]) . '%');
+                    }),
+                    '/^nik\s+(.+)$/i' => fn($matches, $q) => $q->where('nik', 'like', '%' . trim($matches[1]) . '%'),
+                    '/^hp\s+(.+)$/i' => fn($matches, $q) => $q->where('no_hp', 'like', '%' . trim($matches[1]) . '%'),
+                    '/^alamat\s+(.+)$/i' => fn($matches, $q) => $q->whereHas('kartuKeluarga', fn($k) => $k->where('alamat', 'like', '%' . trim($matches[1]) . '%')),
+                    '/^status\s+(tetap|kontrak)$/i' => fn($matches, $q) => $q->where('status_tinggal', strtolower($matches[1])),
+                    '/^jk\s+(l|p|laki|perempuan)$/i' => fn($matches, $q) => $q->where('jenis_kelamin', strtoupper(substr($matches[1], 0, 1))),
+                    '/^kk\s+(.+)$/i' => fn($matches, $q) => $q->whereHas('kartuKeluarga', fn($k) => $k->where('no_kk', 'like', '%' . trim($matches[1]) . '%')),
+                ];
+
+                $matched = false;
+                foreach ($patterns as $pattern => $handler) {
+                    if (preg_match($pattern, $search, $matches)) {
+                        $handler($matches, $q);
+                        $matched = true;
+                        break;
+                    }
+                }
+
+                // Default: search in common fields
+                if (!$matched) {
+                    $q->where('nik', 'like', "%{$search}%")
+                        ->orWhere('nama_depan', 'like', "%{$search}%")
+                        ->orWhere('nama_belakang', 'like', "%{$search}%")
+                        ->orWhere('nama', 'like', "%{$search}%")
+                        ->orWhere('no_hp', 'like', "%{$search}%");
+                }
             });
         }
 
@@ -41,17 +80,20 @@ class WargaController extends Controller
         // Sorting
         $sort = $request->get('sort', 'nama');
         $order = $request->get('order', 'asc');
-        $allowedSorts = ['nik', 'nama', 'jenis_kelamin', 'usia', 'status_tinggal', 'created_at'];
+        $allowedSorts = ['nik', 'nama', 'nama_depan', 'nama_belakang', 'jenis_kelamin', 'usia', 'status_tinggal', 'created_at'];
 
         if (in_array($sort, $allowedSorts)) {
             if ($sort === 'usia') {
                 $dateOrder = $order === 'asc' ? 'desc' : 'asc';
                 $query->orderBy('tanggal_lahir', $dateOrder);
+            } elseif ($sort === 'nama') {
+                // Sort by nama_depan, then nama_belakang for full name sorting
+                $query->orderBy('nama_depan', $order)->orderBy('nama_belakang', $order);
             } else {
                 $query->orderBy($sort, $order);
             }
         } else {
-            $query->orderBy('nama', 'asc');
+            $query->orderBy('nama_depan', 'asc')->orderBy('nama_belakang', 'asc');
         }
 
         $warga = $query->paginate(15)->withQueryString();
@@ -73,31 +115,16 @@ class WargaController extends Controller
 
         try {
             $validated = $request->validated();
+            $photo = $request->filled('foto') && str_starts_with($request->foto, 'data:image')
+                ? $request->foto
+                : ($request->hasFile('foto') ? $request->file('foto') : null);
 
-            // Handle cropped base64 image
-            if ($request->filled('foto') && str_starts_with($request->foto, 'data:image')) {
-                $base64Image = $request->foto;
-                $imageData = explode(',', $base64Image)[1];
-                $imageData = base64_decode($imageData);
-                $filename = 'warga_' . time() . '_' . uniqid() . '.jpg';
-                $path = public_path('uploads/warga/' . $filename);
-
-                if (!file_exists(public_path('uploads/warga'))) {
-                    mkdir(public_path('uploads/warga'), 0755, true);
-                }
-
-                file_put_contents($path, $imageData);
-                $validated['foto'] = 'warga/' . $filename;
-            } elseif ($request->hasFile('foto')) {
-                $file = $request->file('foto');
-                $filename = time() . '_' . $file->getClientOriginalName();
-                $file->move(public_path('uploads/warga'), $filename);
-                $validated['foto'] = 'warga/' . $filename;
+            // Remove foto from validated if it's base64 (handled by service)
+            if (isset($validated['foto']) && str_starts_with($validated['foto'], 'data:image')) {
+                unset($validated['foto']);
             }
 
-            $warga = Warga::create($validated);
-
-            ActivityLog::logCreate($warga, "Menambahkan data warga: {$warga->nama}");
+            $this->wargaService->create($validated, $photo);
 
             return redirect()->route('warga.index')->with('success', 'Data warga berhasil ditambahkan.');
         } catch (\Exception $e) {
@@ -127,42 +154,17 @@ class WargaController extends Controller
         $this->authorize('update', $warga);
 
         try {
-            $oldValues = $warga->toArray();
             $validated = $request->validated();
+            $photo = $request->filled('foto') && str_starts_with($request->foto, 'data:image')
+                ? $request->foto
+                : ($request->hasFile('foto') ? $request->file('foto') : null);
 
-            // Handle cropped base64 image
-            if ($request->filled('foto') && str_starts_with($request->foto, 'data:image')) {
-                // Delete old photo
-                if ($warga->foto && file_exists(public_path('uploads/' . $warga->foto))) {
-                    unlink(public_path('uploads/' . $warga->foto));
-                }
-
-                $base64Image = $request->foto;
-                $imageData = explode(',', $base64Image)[1];
-                $imageData = base64_decode($imageData);
-                $filename = 'warga_' . time() . '_' . uniqid() . '.jpg';
-                $path = public_path('uploads/warga/' . $filename);
-
-                if (!file_exists(public_path('uploads/warga'))) {
-                    mkdir(public_path('uploads/warga'), 0755, true);
-                }
-
-                file_put_contents($path, $imageData);
-                $validated['foto'] = 'warga/' . $filename;
-            } elseif ($request->hasFile('foto')) {
-                // Delete old photo
-                if ($warga->foto && file_exists(public_path('uploads/' . $warga->foto))) {
-                    unlink(public_path('uploads/' . $warga->foto));
-                }
-                $file = $request->file('foto');
-                $filename = time() . '_' . $file->getClientOriginalName();
-                $file->move(public_path('uploads/warga'), $filename);
-                $validated['foto'] = 'warga/' . $filename;
+            // Remove foto from validated if it's base64 (handled by service)
+            if (isset($validated['foto']) && str_starts_with($validated['foto'], 'data:image')) {
+                unset($validated['foto']);
             }
 
-            $warga->update($validated);
-
-            ActivityLog::logUpdate($warga, $oldValues, "Memperbarui data warga: {$warga->nama}");
+            $this->wargaService->update($warga, $validated, $photo);
 
             return redirect()->route('warga.index')->with('success', 'Data warga berhasil diperbarui.');
         } catch (\Exception $e) {
@@ -176,12 +178,7 @@ class WargaController extends Controller
         $this->authorize('delete', $warga);
 
         try {
-            $wargaNama = $warga->nama;
-            if ($warga->foto && file_exists(public_path($warga->foto))) {
-                unlink(public_path($warga->foto));
-            }
-            ActivityLog::logDelete($warga, "Menghapus data warga: {$wargaNama}");
-            $warga->delete();
+            $this->wargaService->delete($warga);
 
             return redirect()->route('warga.index')->with('success', 'Data warga berhasil dihapus.');
         } catch (\Exception $e) {
@@ -200,16 +197,9 @@ class WargaController extends Controller
                 'ids.*' => 'exists:warga,id',
             ]);
 
-            $wargas = Warga::whereIn('id', $validated['ids'])->get();
-            foreach ($wargas as $warga) {
-                if ($warga->foto && file_exists(public_path($warga->foto))) {
-                    unlink(public_path($warga->foto));
-                }
-                ActivityLog::logDelete($warga, "Menghapus data warga (bulk): {$warga->nama}");
-                $warga->delete();
-            }
+            $count = $this->wargaService->bulkDelete($validated['ids']);
 
-            return response()->json(['success' => true, 'message' => count($validated['ids']) . ' data warga berhasil dihapus.']);
+            return response()->json(['success' => true, 'message' => $count . ' data warga berhasil dihapus.']);
         } catch (\Exception $e) {
             Log::error('Error bulk deleting warga: ' . $e->getMessage());
             return response()->json(['success' => false, 'message' => 'Terjadi kesalahan saat menghapus data.'], 500);
@@ -221,9 +211,7 @@ class WargaController extends Controller
         $this->authorize('export', Warga::class);
 
         try {
-            ActivityLog::log('export', 'Mengekspor data warga ke Excel');
-
-            return \Maatwebsite\Excel\Facades\Excel::download(new \App\Exports\WargaExport, 'data-warga-' . date('Y-m-d') . '.xlsx');
+            return $this->wargaService->exportToExcel();
         } catch (\Exception $e) {
             Log::error('Error exporting warga: ' . $e->getMessage());
             return back()->with('error', 'Terjadi kesalahan saat mengekspor data.');
@@ -239,9 +227,8 @@ class WargaController extends Controller
         ]);
 
         try {
-            \Maatwebsite\Excel\Facades\Excel::import(new \App\Imports\WargaImport, $request->file('file'));
+            $this->wargaService->importFromExcel($request->file('file'));
 
-            ActivityLog::log('import', 'Mengimport data warga dari file Excel');
             return redirect()->route('warga.index')->with('success', 'Data warga berhasil diimport.');
         } catch (\Maatwebsite\Excel\Validators\ValidationException $e) {
             $failures = $e->failures();
