@@ -91,10 +91,12 @@
             <h2 class="text-lg font-bold text-gray-900">
                 <i class="fas fa-baby text-blue-600 mr-2"></i>Data Balita & Bayi Baru Lahir
             </h2>
+            @if(Auth::user()->canManageWarga())
             <a href="{{ route('kelompok-rentan.create', ['jenis' => 'balita_baru_lahir']) }}"
                class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition text-sm">
                 <i class="fas fa-plus mr-2"></i>Tambah Bayi Baru
             </a>
+            @endif
         </div>
 
         <div class="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
@@ -117,6 +119,7 @@
                             <i class="fas fa-user w-4 text-gray-400"></i> Ibu: {{ $item->nama_ibu ?? '-' }}
                         </p>
                     </div>
+                    @if(Auth::user()->canManageWarga())
                     <div class="flex space-x-1">
                         <a href="{{ route('kelompok-rentan.edit', $item) }}" class="p-2 text-yellow-600 hover:text-yellow-700 bg-white rounded-lg shadow-sm" title="Edit">
                             <i class="fas fa-edit"></i>
@@ -129,6 +132,7 @@
                             </button>
                         </form>
                     </div>
+                    @endif
                 </div>
             </div>
             @endforeach
@@ -174,10 +178,12 @@
             <h2 class="text-lg font-bold text-gray-900">
                 <i class="fas fa-person-pregnant text-pink-600 mr-2"></i>Data Ibu Hamil
             </h2>
+            @if(Auth::user()->canManageWarga())
             <a href="{{ route('kelompok-rentan.create', ['jenis' => 'ibu_hamil']) }}"
                class="px-4 py-2 bg-pink-600 text-white rounded-lg hover:bg-pink-700 transition text-sm">
                 <i class="fas fa-plus mr-2"></i>Tambah Ibu Hamil
             </a>
+            @endif
         </div>
 
         <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-4">
@@ -194,6 +200,7 @@
                                 {{ ucfirst($item->status_kehamilan ?? 'Hamil') }}
                             </span>
                         </div>
+                        @if(Auth::user()->canManageWarga())
                         <div class="flex space-x-1">
                             <a href="{{ route('kelompok-rentan.edit', $item) }}" class="p-2 text-yellow-600 hover:text-yellow-700" title="Edit">
                                 <i class="fas fa-edit"></i>
@@ -206,6 +213,7 @@
                                 </button>
                             </form>
                         </div>
+                        @endif
                     </div>
                     <div class="space-y-1 text-sm">
                         @if($item->usia_kehamilan_minggu)
@@ -287,10 +295,12 @@
             <h2 class="text-lg font-bold text-gray-900">
                 <i class="fas fa-wheelchair text-purple-600 mr-2"></i>Data Disabilitas
             </h2>
+            @if(Auth::user()->canManageWarga())
             <a href="{{ route('kelompok-rentan.create', ['jenis' => 'disabilitas']) }}"
                class="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition text-sm w-full md:w-auto text-center">
                 <i class="fas fa-plus mr-2"></i>Tambah Disabilitas
             </a>
+            @endif
         </div>
 
         <div class="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
@@ -308,6 +318,7 @@
                         <p class="text-xs text-gray-500 mt-1">{{ Str::limit($item->keterangan_disabilitas, 50) }}</p>
                         @endif
                     </div>
+                    @if(Auth::user()->canManageWarga())
                     <div class="flex space-x-1">
                         <a href="{{ route('kelompok-rentan.edit', $item) }}" class="p-2 text-yellow-600 hover:text-yellow-700 bg-white rounded-lg shadow-sm" title="Edit">
                             <i class="fas fa-edit"></i>
@@ -320,6 +331,7 @@
                             </button>
                         </form>
                     </div>
+                    @endif
                 </div>
             </div>
             @endforeach

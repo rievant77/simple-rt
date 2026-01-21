@@ -9,6 +9,9 @@ class RolePermission extends Model
 {
     protected $fillable = [
         'role',
+        'view_warga',
+        'view_keuangan',
+        'view_surat',
         'manage_warga',
         'manage_keuangan',
         'manage_surat',
@@ -17,6 +20,9 @@ class RolePermission extends Model
     ];
 
     protected $casts = [
+        'view_warga' => 'boolean',
+        'view_keuangan' => 'boolean',
+        'view_surat' => 'boolean',
         'manage_warga' => 'boolean',
         'manage_keuangan' => 'boolean',
         'manage_surat' => 'boolean',
@@ -28,6 +34,9 @@ class RolePermission extends Model
     {
         return [
             'superuser' => [
+                'view_warga' => true,
+                'view_keuangan' => true,
+                'view_surat' => true,
                 'manage_warga' => true,
                 'manage_keuangan' => true,
                 'manage_surat' => true,
@@ -35,6 +44,9 @@ class RolePermission extends Model
                 'manage_users' => true,
             ],
             'ketua_rt' => [
+                'view_warga' => true,
+                'view_keuangan' => true,
+                'view_surat' => true,
                 'manage_warga' => false,
                 'manage_keuangan' => false,
                 'manage_surat' => false,
@@ -42,13 +54,19 @@ class RolePermission extends Model
                 'manage_users' => false,
             ],
             'wakil_rt' => [
+                'view_warga' => true,
+                'view_keuangan' => true,
+                'view_surat' => true,
                 'manage_warga' => false,
                 'manage_keuangan' => false,
-                'manage_surat' => true,
+                'manage_surat' => false,
                 'approve_surat' => true,
                 'manage_users' => false,
             ],
             'sekretaris' => [
+                'view_warga' => true,
+                'view_keuangan' => false,
+                'view_surat' => true,
                 'manage_warga' => true,
                 'manage_keuangan' => false,
                 'manage_surat' => true,
@@ -56,6 +74,9 @@ class RolePermission extends Model
                 'manage_users' => false,
             ],
             'bendahara' => [
+                'view_warga' => false,
+                'view_keuangan' => true,
+                'view_surat' => false,
                 'manage_warga' => false,
                 'manage_keuangan' => true,
                 'manage_surat' => false,
@@ -68,6 +89,9 @@ class RolePermission extends Model
     public static function defaultForRole(string $role): array
     {
         return static::defaults()[$role] ?? [
+            'view_warga' => false,
+            'view_keuangan' => false,
+            'view_surat' => false,
             'manage_warga' => false,
             'manage_keuangan' => false,
             'manage_surat' => false,

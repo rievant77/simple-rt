@@ -12,7 +12,7 @@ class WargaPolicy
      */
     public function viewAny(User $user): bool
     {
-        return $user->canManageWarga();
+        return $user->canViewWarga();
     }
 
     /**
@@ -20,7 +20,7 @@ class WargaPolicy
      */
     public function view(User $user, Warga $warga): bool
     {
-        return $user->canManageWarga();
+        return $user->canViewWarga();
     }
 
     /**
@@ -76,6 +76,6 @@ class WargaPolicy
      */
     public function export(User $user): bool
     {
-        return $user->canManageWarga();
+        return $user->canViewWarga();
     }
 }

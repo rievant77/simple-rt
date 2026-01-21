@@ -31,7 +31,7 @@
         </a>
 
         <!-- Kependudukan Group -->
-        @if(Auth::user()->canManageWarga())
+        @if(Auth::user()->canViewWarga())
         <div class="mt-4 mb-1 px-3">
             <p class="text-[11px] font-bold text-gray-400 uppercase tracking-widest">Kependudukan</p>
         </div>
@@ -80,7 +80,7 @@
         @endif
 
         <!-- Keuangan Group -->
-        @if(Auth::user()->canManageKeuangan())
+        @if(Auth::user()->canViewKeuangan())
         <div class="mt-4 mb-1 px-3">
             <p class="text-[11px] font-bold text-gray-400 uppercase tracking-widest">Keuangan</p>
         </div>
@@ -111,12 +111,12 @@
         @endif
 
         <!-- Administrasi Group -->
-        @if(Auth::user()->canManageSurat() || Auth::user()->canManageWarga())
+        @if(Auth::user()->canViewSurat() || Auth::user()->canViewWarga())
         <div class="mt-4 mb-1 px-3">
             <p class="text-[11px] font-bold text-gray-400 uppercase tracking-widest">Administrasi</p>
         </div>
 
-        @if(Auth::user()->canManageSurat())
+        @if(Auth::user()->canViewSurat())
         <a href="{{ route('surat.index') }}"
            class="flex items-center gap-3 px-3 py-2 text-sm font-medium rounded-lg transition-all duration-200 group {{ request()->routeIs('surat.*') ? 'bg-indigo-50 text-indigo-600 shadow-sm shadow-indigo-100' : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900' }}">
             <i class="fas fa-envelope-open-text text-lg {{ request()->routeIs('surat.*') ? 'text-indigo-600' : 'text-gray-400 group-hover:text-gray-600' }}"></i>
@@ -136,7 +136,7 @@
         </a>
         @endif
 
-        @if(Auth::user()->canManageWarga())
+        @if(Auth::user()->canViewWarga())
         <a href="{{ route('bantuan.index') }}"
            class="flex items-center gap-3 px-3 py-2 text-sm font-medium rounded-lg transition-all duration-200 group {{ request()->routeIs('bantuan.*') ? 'bg-indigo-50 text-indigo-600 shadow-sm shadow-indigo-100' : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900' }}">
             <i class="fas fa-hand-holding-heart text-lg {{ request()->routeIs('bantuan.*') ? 'text-indigo-600' : 'text-gray-400 group-hover:text-gray-600' }}"></i>
@@ -152,12 +152,12 @@
         @endif
 
         <!-- Data Master Group -->
-        @if(Auth::user()->canManageKeuangan() || Auth::user()->canManageWarga())
+        @if(Auth::user()->canViewKeuangan() || Auth::user()->canViewWarga())
         <div class="mt-4 mb-1 px-3">
             <p class="text-[11px] font-bold text-gray-400 uppercase tracking-widest">Data Master</p>
         </div>
 
-        @if(Auth::user()->canManageKeuangan())
+        @if(Auth::user()->canViewKeuangan())
         <a href="{{ route('jenis-iuran.index') }}"
            class="flex items-center gap-3 px-3 py-2 text-sm font-medium rounded-lg transition-all duration-200 group {{ request()->routeIs('jenis-iuran.*') ? 'bg-indigo-50 text-indigo-600 shadow-sm shadow-indigo-100' : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900' }}">
             <i class="fas fa-tags text-lg {{ request()->routeIs('jenis-iuran.*') ? 'text-indigo-600' : 'text-gray-400 group-hover:text-gray-600' }}"></i>
@@ -165,7 +165,7 @@
         </a>
         @endif
 
-        @if(Auth::user()->canManageWarga())
+        @if(Auth::user()->canViewWarga())
         <a href="{{ route('jenis-bantuan.index') }}"
            class="flex items-center gap-3 px-3 py-2 text-sm font-medium rounded-lg transition-all duration-200 group {{ request()->routeIs('jenis-bantuan.*') ? 'bg-indigo-50 text-indigo-600 shadow-sm shadow-indigo-100' : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900' }}">
             <i class="fas fa-parachute-box text-lg {{ request()->routeIs('jenis-bantuan.*') ? 'text-indigo-600' : 'text-gray-400 group-hover:text-gray-600' }}"></i>

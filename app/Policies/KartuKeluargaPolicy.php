@@ -9,12 +9,12 @@ class KartuKeluargaPolicy
 {
     public function viewAny(User $user): bool
     {
-        return $user->canManageWarga();
+        return $user->canViewWarga();
     }
 
     public function view(User $user, KartuKeluarga $kartuKeluarga): bool
     {
-        return $user->canManageWarga();
+        return $user->canViewWarga();
     }
 
     public function create(User $user): bool
@@ -39,6 +39,6 @@ class KartuKeluargaPolicy
 
     public function export(User $user): bool
     {
-        return $user->canManageWarga();
+        return $user->canViewWarga();
     }
 }

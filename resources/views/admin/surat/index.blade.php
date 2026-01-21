@@ -67,11 +67,13 @@
             </div>
         </form>
 
+        @if(Auth::user()->canManageSurat())
         <a href="{{ route('surat.create') }}"
            class="inline-flex items-center px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition">
             <i class="fas fa-plus mr-2"></i>
             Buat Surat Pengantar
         </a>
+        @endif
     </div>
 
     <!-- Type Tabs -->

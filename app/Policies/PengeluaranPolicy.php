@@ -9,12 +9,12 @@ class PengeluaranPolicy
 {
     public function viewAny(User $user): bool
     {
-        return $user->canManageKeuangan();
+        return $user->canViewKeuangan();
     }
 
     public function view(User $user, Pengeluaran $pengeluaran): bool
     {
-        return $user->canManageKeuangan();
+        return $user->canViewKeuangan();
     }
 
     public function create(User $user): bool
@@ -34,6 +34,6 @@ class PengeluaranPolicy
 
     public function export(User $user): bool
     {
-        return $user->canManageKeuangan();
+        return $user->canViewKeuangan();
     }
 }

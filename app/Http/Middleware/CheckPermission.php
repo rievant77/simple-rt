@@ -22,6 +22,11 @@ class CheckPermission
         }
 
         $allowed = match ($permission) {
+            // View permissions (read-only)
+            'view_warga' => $user->canViewWarga(),
+            'view_keuangan' => $user->canViewKeuangan(),
+            'view_surat' => $user->canViewSurat(),
+            // Manage permissions (full CRUD)
             'manage_warga' => $user->canManageWarga(),
             'manage_keuangan' => $user->canManageKeuangan(),
             'manage_surat' => $user->canManageSurat(),

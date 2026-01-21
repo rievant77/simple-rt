@@ -9,12 +9,12 @@ class IuranPolicy
 {
     public function viewAny(User $user): bool
     {
-        return $user->canManageKeuangan();
+        return $user->canViewKeuangan();
     }
 
     public function view(User $user, Iuran $iuran): bool
     {
-        return $user->canManageKeuangan();
+        return $user->canViewKeuangan();
     }
 
     public function create(User $user): bool
@@ -34,6 +34,6 @@ class IuranPolicy
 
     public function export(User $user): bool
     {
-        return $user->canManageKeuangan();
+        return $user->canViewKeuangan();
     }
 }

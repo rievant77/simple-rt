@@ -111,11 +111,13 @@
             </select>
         </form>
 
+        @if(Auth::user()->canManageWarga())
         <a href="{{ route('sensus.create') }}"
            class="inline-flex items-center px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition">
             <i class="fas fa-plus mr-2"></i>
             Catat Peristiwa
         </a>
+        @endif
     </div>
 
     <!-- Desktop Table View -->
@@ -123,10 +125,12 @@
         <table class="w-full text-left border-collapse">
             <thead class="bg-gray-50">
                 <tr>
+                    @if(Auth::user()->canManageWarga())
                     <th class="px-4 py-3 w-12">
                         <input type="checkbox" @click="toggleAll()" :checked="allSelected"
                                class="form-checkbox h-4 w-4 text-blue-600 rounded border-gray-300">
                     </th>
+                    @endif
                     <th class="px-4 py-3 text-xs font-semibold text-gray-500 uppercase">Tanggal</th>
                     <th class="px-4 py-3 text-xs font-semibold text-gray-500 uppercase">Warga</th>
                     <th class="px-4 py-3 text-xs font-semibold text-gray-500 uppercase">Jenis Laporan</th>
@@ -139,11 +143,13 @@
                 @forelse($laporan as $item)
                 <tr class="hover:bg-gray-50 transition"
                     :class="{ 'bg-blue-50': selectedIds.includes({{ $item->id }}) }">
+                    @if(Auth::user()->canManageWarga())
                     <td class="px-4 py-3">
                         <input type="checkbox" :checked="selectedIds.includes({{ $item->id }})"
                                @click="toggleItem({{ $item->id }})"
                                class="form-checkbox h-4 w-4 text-blue-600 rounded border-gray-300">
                     </td>
+                    @endif
                     <td class="px-4 py-3 text-sm text-gray-600">
                         {{ $item->tanggal->format('d/m/Y') }}
                     </td>
@@ -210,6 +216,7 @@
                         @endif
                     </td>
                     <td class="px-4 py-3 text-center">
+                        @if(Auth::user()->canManageWarga())
                         <div class="flex items-center justify-center space-x-1">
                             <form action="{{ route('sensus.destroy', $item) }}" method="POST" class="inline"
                                   data-confirm-delete="true"
@@ -222,6 +229,7 @@
                                 </button>
                             </form>
                         </div>
+                        @endif
                     </td>
                 </tr>
                 @empty
@@ -307,6 +315,7 @@
                 @else
                     <span class="text-gray-400 text-sm">Tidak ada bukti</span>
                 @endif
+                @if(Auth::user()->canManageWarga())
                 <form action="{{ route('sensus.destroy', $item) }}" method="POST" class="inline"
                       data-confirm-delete="true" data-title="Hapus?" data-text="Data akan dihapus permanen.">
                     @csrf
@@ -315,6 +324,7 @@
                         <i class="fas fa-trash mr-1"></i> Hapus
                     </button>
                 </form>
+                @endif
             </div>
         </div>
         @empty
@@ -330,6 +340,7 @@
     </div>
 
     <!-- Floating Bulk Action Bar -->
+    @if(Auth::user()->canManageWarga())
     <div x-show="selectedIds.length > 0" x-transition
          class="fixed bottom-6 left-1/2 transform -translate-x-1/2 z-50">
         <div class="bg-gray-900 text-white px-6 py-3 rounded-xl shadow-2xl flex items-center space-x-4">
@@ -344,5 +355,6 @@
             </button>
         </div>
     </div>
+    @endif
 </div>
 @endsection

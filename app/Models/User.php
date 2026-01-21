@@ -87,7 +87,24 @@ class User extends Authenticatable
         return (bool) ($defaults[$key] ?? false);
     }
 
-    // Permission Helpers
+    // View Permission Helpers (Read-only access)
+    public function canViewWarga(): bool
+    {
+        // If can manage, can also view
+        return $this->hasPermission('view_warga') || $this->hasPermission('manage_warga');
+    }
+
+    public function canViewKeuangan(): bool
+    {
+        return $this->hasPermission('view_keuangan') || $this->hasPermission('manage_keuangan');
+    }
+
+    public function canViewSurat(): bool
+    {
+        return $this->hasPermission('view_surat') || $this->hasPermission('manage_surat');
+    }
+
+    // Manage Permission Helpers (Full CRUD access)
     public function canManageWarga(): bool
     {
         return $this->hasPermission('manage_warga');

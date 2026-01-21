@@ -9,12 +9,12 @@ class SuratPolicy
 {
     public function viewAny(User $user): bool
     {
-        return $user->canManageSurat();
+        return $user->canViewSurat();
     }
 
     public function view(User $user, Surat $surat): bool
     {
-        return $user->canManageSurat();
+        return $user->canViewSurat();
     }
 
     public function create(User $user): bool
@@ -42,6 +42,6 @@ class SuratPolicy
 
     public function print(User $user, Surat $surat): bool
     {
-        return $user->canManageSurat();
+        return $user->canViewSurat();
     }
 }
