@@ -47,6 +47,49 @@
         </div>
     </div>
 
+    <!-- Additional Stats Row -->
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+        <div class="bg-white rounded-xl p-4 border border-gray-200 shadow-sm">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-gray-500 text-xs font-bold uppercase">Total KK</p>
+                    <p class="text-2xl font-bold text-gray-800">{{ $totalKK }}</p>
+                </div>
+                <i class="fas fa-home text-emerald-500 text-2xl"></i>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-xl p-4 border border-gray-200 shadow-sm">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-gray-500 text-xs font-bold uppercase">Pemilih (DPT)</p>
+                    <p class="text-2xl font-bold text-gray-800">{{ $totalDpt }}</p>
+                </div>
+                <i class="fas fa-vote-yea text-green-500 text-2xl"></i>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-xl p-4 border border-gray-200 shadow-sm">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-gray-500 text-xs font-bold uppercase">Janda/Duda</p>
+                    <p class="text-2xl font-bold text-gray-800">{{ $jandaDuda }}</p>
+                </div>
+                <i class="fas fa-user text-purple-500 text-2xl"></i>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-xl p-4 border border-gray-200 shadow-sm">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-gray-500 text-xs font-bold uppercase">Lansia (60+)</p>
+                    <p class="text-2xl font-bold text-gray-800">{{ $lansia }}</p>
+                </div>
+                <i class="fas fa-user-clock text-orange-500 text-2xl"></i>
+            </div>
+        </div>
+    </div>
+
     <!-- Demographic Cards -->
     <h3 class="text-lg font-bold text-gray-800 mb-4 border-b pb-2"><i class="fas fa-chart-pie mr-2 text-indigo-500"></i>Data Demografi Usia</h3>
     <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
@@ -89,7 +132,7 @@
                     <p class="text-orange-600 text-xs font-bold uppercase">Lansia (60+)</p>
                     <p class="text-2xl font-bold text-gray-800">{{ $lansia }}</p>
                 </div>
-                <i class="fas fa-cane text-orange-200 text-3xl"></i>
+                <i class="fas fa-user-clock text-orange-200 text-3xl"></i>
             </div>
             <p class="text-xs text-orange-600 mt-2">Prioritas Kesehatan</p>
         </div>
@@ -100,8 +143,14 @@
         <!-- Keuangan Chart -->
         <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
             <div class="flex justify-between items-center mb-4">
-                <h3 class="text-lg font-bold text-gray-900">Arus Kas Bulanan ({{ date('Y') }})</h3>
-                <span class="text-xs text-gray-500">Pemasukan vs Pengeluaran</span>
+                <h3 class="text-lg font-bold text-gray-900">Arus Kas Bulanan</h3>
+                <form method="GET" action="{{ route('laporan.index') }}" class="flex items-center space-x-2">
+                    <select name="tahun" onchange="this.form.submit()" class="text-sm border-gray-300 rounded-lg focus:ring-indigo-500 focus:border-indigo-500">
+                        @foreach($availableYears as $year)
+                            <option value="{{ $year }}" {{ $selectedYear == $year ? 'selected' : '' }}>{{ $year }}</option>
+                        @endforeach
+                    </select>
+                </form>
             </div>
             <div class="relative h-64">
                 <canvas id="financeChart"></canvas>
@@ -121,46 +170,226 @@
 
     <!-- Download Section -->
     <h3 class="text-lg font-bold text-gray-800 mb-4 border-b pb-2"><i class="fas fa-download mr-2 text-indigo-500"></i>Unduh Laporan</h3>
-    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-        <a href="{{ route('dpt.export') }}" target="_blank" class="flex items-center p-4 bg-white border border-gray-200 rounded-xl hover:shadow-md transition group">
-            <div class="w-10 h-10 bg-green-100 rounded-full flex items-center justify-center text-green-600 mr-3 group-hover:bg-green-600 group-hover:text-white transition">
-                <i class="fas fa-file-excel"></i>
+    
+    <!-- Export Cards Grid -->
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-8">
+        
+        <!-- Data Warga -->
+        <div class="bg-white border border-gray-200 rounded-xl p-4 hover:shadow-md transition">
+            <div class="flex items-center mb-3">
+                <div class="w-10 h-10 bg-blue-100 rounded-full flex items-center justify-center text-blue-600 mr-3">
+                    <i class="fas fa-users"></i>
+                </div>
+                <div>
+                    <p class="font-bold text-gray-900">Data Warga</p>
+                    <p class="text-xs text-gray-500">Lengkap dengan biodata</p>
+                </div>
             </div>
-            <div>
-                <p class="font-bold text-gray-900">Data Pemilih (DPT)</p>
-                <p class="text-xs text-gray-500">Excel format</p>
+            <div class="flex space-x-2">
+                <a href="{{ route('laporan.export', ['type' => 'warga', 'format' => 'excel']) }}" target="_blank" class="flex-1 flex items-center justify-center px-3 py-2 bg-green-50 text-green-700 rounded-lg hover:bg-green-100 transition text-sm font-medium">
+                    <i class="fas fa-file-excel mr-2"></i> Excel
+                </a>
+                <a href="{{ route('laporan.export', ['type' => 'warga', 'format' => 'pdf']) }}" target="_blank" class="flex-1 flex items-center justify-center px-3 py-2 bg-red-50 text-red-700 rounded-lg hover:bg-red-100 transition text-sm font-medium">
+                    <i class="fas fa-file-pdf mr-2"></i> PDF
+                </a>
             </div>
-        </a>
+        </div>
 
-        <a href="{{ route('warga.export') }}" target="_blank" class="flex items-center p-4 bg-white border border-gray-200 rounded-xl hover:shadow-md transition group">
-            <div class="w-10 h-10 bg-blue-100 rounded-full flex items-center justify-center text-blue-600 mr-3 group-hover:bg-blue-600 group-hover:text-white transition">
-                <i class="fas fa-file-excel"></i>
+        <!-- Data KK -->
+        <div class="bg-white border border-gray-200 rounded-xl p-4 hover:shadow-md transition">
+            <div class="flex items-center mb-3">
+                <div class="w-10 h-10 bg-emerald-100 rounded-full flex items-center justify-center text-emerald-600 mr-3">
+                    <i class="fas fa-home"></i>
+                </div>
+                <div>
+                    <p class="font-bold text-gray-900">Data Kartu Keluarga</p>
+                    <p class="text-xs text-gray-500">{{ $totalKK }} KK terdaftar</p>
+                </div>
             </div>
-            <div>
-                <p class="font-bold text-gray-900">Data Warga</p>
-                <p class="text-xs text-gray-500">Lengkap dengan biodata</p>
+            <div class="flex space-x-2">
+                <a href="{{ route('laporan.export', ['type' => 'kk', 'format' => 'excel']) }}" target="_blank" class="flex-1 flex items-center justify-center px-3 py-2 bg-green-50 text-green-700 rounded-lg hover:bg-green-100 transition text-sm font-medium">
+                    <i class="fas fa-file-excel mr-2"></i> Excel
+                </a>
+                <a href="{{ route('laporan.export', ['type' => 'kk', 'format' => 'pdf']) }}" target="_blank" class="flex-1 flex items-center justify-center px-3 py-2 bg-red-50 text-red-700 rounded-lg hover:bg-red-100 transition text-sm font-medium">
+                    <i class="fas fa-file-pdf mr-2"></i> PDF
+                </a>
             </div>
-        </a>
+        </div>
 
-        <a href="{{ route('iuran.export') }}" target="_blank" class="flex items-center p-4 bg-white border border-gray-200 rounded-xl hover:shadow-md transition group">
-            <div class="w-10 h-10 bg-purple-100 rounded-full flex items-center justify-center text-purple-600 mr-3 group-hover:bg-purple-600 group-hover:text-white transition">
-                <i class="fas fa-file-excel"></i>
+        <!-- Data Pemilih -->
+        <div class="bg-white border border-gray-200 rounded-xl p-4 hover:shadow-md transition">
+            <div class="flex items-center mb-3">
+                <div class="w-10 h-10 bg-green-100 rounded-full flex items-center justify-center text-green-600 mr-3">
+                    <i class="fas fa-vote-yea"></i>
+                </div>
+                <div>
+                    <p class="font-bold text-gray-900">Data Pemilih (DPT)</p>
+                    <p class="text-xs text-gray-500">{{ $totalDpt }} pemilih</p>
+                </div>
             </div>
-            <div>
-                <p class="font-bold text-gray-900">Laporan Iuran</p>
-                <p class="text-xs text-gray-500">Data pembayaran warga</p>
+            <div class="flex space-x-2">
+                <a href="{{ route('laporan.export', ['type' => 'dpt', 'format' => 'excel']) }}" target="_blank" class="flex-1 flex items-center justify-center px-3 py-2 bg-green-50 text-green-700 rounded-lg hover:bg-green-100 transition text-sm font-medium">
+                    <i class="fas fa-file-excel mr-2"></i> Excel
+                </a>
+                <a href="{{ route('laporan.export', ['type' => 'dpt', 'format' => 'pdf']) }}" target="_blank" class="flex-1 flex items-center justify-center px-3 py-2 bg-red-50 text-red-700 rounded-lg hover:bg-red-100 transition text-sm font-medium">
+                    <i class="fas fa-file-pdf mr-2"></i> PDF
+                </a>
             </div>
-        </a>
+        </div>
 
-        <a href="{{ route('iuran.exportPdf') }}" target="_blank" class="flex items-center p-4 bg-white border border-gray-200 rounded-xl hover:shadow-md transition group">
-            <div class="w-10 h-10 bg-red-100 rounded-full flex items-center justify-center text-red-600 mr-3 group-hover:bg-red-600 group-hover:text-white transition">
-                <i class="fas fa-file-pdf"></i>
+        <!-- Demografi Usia -->
+        <div class="bg-white border border-gray-200 rounded-xl p-4 hover:shadow-md transition">
+            <div class="flex items-center mb-3">
+                <div class="w-10 h-10 bg-indigo-100 rounded-full flex items-center justify-center text-indigo-600 mr-3">
+                    <i class="fas fa-chart-pie"></i>
+                </div>
+                <div>
+                    <p class="font-bold text-gray-900">Demografi Usia</p>
+                    <p class="text-xs text-gray-500">Statistik kategori usia</p>
+                </div>
             </div>
-            <div>
-                <p class="font-bold text-gray-900">Laporan Iuran (PDF)</p>
-                <p class="text-xs text-gray-500">Siap cetak</p>
+            <div class="flex space-x-2">
+                <a href="{{ route('laporan.export', ['type' => 'demografi', 'format' => 'excel']) }}" target="_blank" class="flex-1 flex items-center justify-center px-3 py-2 bg-green-50 text-green-700 rounded-lg hover:bg-green-100 transition text-sm font-medium">
+                    <i class="fas fa-file-excel mr-2"></i> Excel
+                </a>
+                <a href="{{ route('laporan.export', ['type' => 'demografi', 'format' => 'pdf']) }}" target="_blank" class="flex-1 flex items-center justify-center px-3 py-2 bg-red-50 text-red-700 rounded-lg hover:bg-red-100 transition text-sm font-medium">
+                    <i class="fas fa-file-pdf mr-2"></i> PDF
+                </a>
             </div>
-        </a>
+        </div>
+
+        <!-- Janda/Duda -->
+        <div class="bg-white border border-gray-200 rounded-xl p-4 hover:shadow-md transition">
+            <div class="flex items-center mb-3">
+                <div class="w-10 h-10 bg-purple-100 rounded-full flex items-center justify-center text-purple-600 mr-3">
+                    <i class="fas fa-user"></i>
+                </div>
+                <div>
+                    <p class="font-bold text-gray-900">Data Janda/Duda</p>
+                    <p class="text-xs text-gray-500">{{ $jandaDuda }} orang</p>
+                </div>
+            </div>
+            <div class="flex space-x-2">
+                <a href="{{ route('laporan.export', ['type' => 'janda-duda', 'format' => 'excel']) }}" target="_blank" class="flex-1 flex items-center justify-center px-3 py-2 bg-green-50 text-green-700 rounded-lg hover:bg-green-100 transition text-sm font-medium">
+                    <i class="fas fa-file-excel mr-2"></i> Excel
+                </a>
+                <a href="{{ route('laporan.export', ['type' => 'janda-duda', 'format' => 'pdf']) }}" target="_blank" class="flex-1 flex items-center justify-center px-3 py-2 bg-red-50 text-red-700 rounded-lg hover:bg-red-100 transition text-sm font-medium">
+                    <i class="fas fa-file-pdf mr-2"></i> PDF
+                </a>
+            </div>
+        </div>
+
+        <!-- Lansia -->
+        <div class="bg-white border border-gray-200 rounded-xl p-4 hover:shadow-md transition">
+            <div class="flex items-center mb-3">
+                <div class="w-10 h-10 bg-orange-100 rounded-full flex items-center justify-center text-orange-600 mr-3">
+                    <i class="fas fa-user-clock"></i>
+                </div>
+                <div>
+                    <p class="font-bold text-gray-900">Data Lansia (60+)</p>
+                    <p class="text-xs text-gray-500">{{ $lansia }} orang</p>
+                </div>
+            </div>
+            <div class="flex space-x-2">
+                <a href="{{ route('laporan.export', ['type' => 'lansia', 'format' => 'excel']) }}" target="_blank" class="flex-1 flex items-center justify-center px-3 py-2 bg-green-50 text-green-700 rounded-lg hover:bg-green-100 transition text-sm font-medium">
+                    <i class="fas fa-file-excel mr-2"></i> Excel
+                </a>
+                <a href="{{ route('laporan.export', ['type' => 'lansia', 'format' => 'pdf']) }}" target="_blank" class="flex-1 flex items-center justify-center px-3 py-2 bg-red-50 text-red-700 rounded-lg hover:bg-red-100 transition text-sm font-medium">
+                    <i class="fas fa-file-pdf mr-2"></i> PDF
+                </a>
+            </div>
+        </div>
+
+        <!-- Balita -->
+        <div class="bg-white border border-gray-200 rounded-xl p-4 hover:shadow-md transition">
+            <div class="flex items-center mb-3">
+                <div class="w-10 h-10 bg-blue-100 rounded-full flex items-center justify-center text-blue-600 mr-3">
+                    <i class="fas fa-baby"></i>
+                </div>
+                <div>
+                    <p class="font-bold text-gray-900">Data Balita (0-5)</p>
+                    <p class="text-xs text-gray-500">{{ $balita }} anak</p>
+                </div>
+            </div>
+            <div class="flex space-x-2">
+                <a href="{{ route('laporan.export', ['type' => 'balita', 'format' => 'excel']) }}" target="_blank" class="flex-1 flex items-center justify-center px-3 py-2 bg-green-50 text-green-700 rounded-lg hover:bg-green-100 transition text-sm font-medium">
+                    <i class="fas fa-file-excel mr-2"></i> Excel
+                </a>
+                <a href="{{ route('laporan.export', ['type' => 'balita', 'format' => 'pdf']) }}" target="_blank" class="flex-1 flex items-center justify-center px-3 py-2 bg-red-50 text-red-700 rounded-lg hover:bg-red-100 transition text-sm font-medium">
+                    <i class="fas fa-file-pdf mr-2"></i> PDF
+                </a>
+            </div>
+        </div>
+
+        <!-- Gender/Laki-laki Perempuan -->
+        <div class="bg-white border border-gray-200 rounded-xl p-4 hover:shadow-md transition">
+            <div class="flex items-center mb-3">
+                <div class="w-10 h-10 bg-cyan-100 rounded-full flex items-center justify-center text-cyan-600 mr-3">
+                    <i class="fas fa-venus-mars"></i>
+                </div>
+                <div>
+                    <p class="font-bold text-gray-900">Laki-laki / Perempuan</p>
+                    <p class="text-xs text-gray-500">Statistik jenis kelamin</p>
+                </div>
+            </div>
+            <div class="flex space-x-2">
+                <a href="{{ route('laporan.export', ['type' => 'gender', 'format' => 'excel']) }}" target="_blank" class="flex-1 flex items-center justify-center px-3 py-2 bg-green-50 text-green-700 rounded-lg hover:bg-green-100 transition text-sm font-medium">
+                    <i class="fas fa-file-excel mr-2"></i> Excel
+                </a>
+                <a href="{{ route('laporan.export', ['type' => 'gender', 'format' => 'pdf']) }}" target="_blank" class="flex-1 flex items-center justify-center px-3 py-2 bg-red-50 text-red-700 rounded-lg hover:bg-red-100 transition text-sm font-medium">
+                    <i class="fas fa-file-pdf mr-2"></i> PDF
+                </a>
+            </div>
+        </div>
+
+        <!-- Status Pernikahan -->
+        <div class="bg-white border border-gray-200 rounded-xl p-4 hover:shadow-md transition">
+            <div class="flex items-center mb-3">
+                <div class="w-10 h-10 bg-pink-100 rounded-full flex items-center justify-center text-pink-600 mr-3">
+                    <i class="fas fa-ring"></i>
+                </div>
+                <div>
+                    <p class="font-bold text-gray-900">Status Pernikahan</p>
+                    <p class="text-xs text-gray-500">Statistik status kawin</p>
+                </div>
+            </div>
+            <div class="flex space-x-2">
+                <a href="{{ route('laporan.export', ['type' => 'pernikahan', 'format' => 'excel']) }}" target="_blank" class="flex-1 flex items-center justify-center px-3 py-2 bg-green-50 text-green-700 rounded-lg hover:bg-green-100 transition text-sm font-medium">
+                    <i class="fas fa-file-excel mr-2"></i> Excel
+                </a>
+                <a href="{{ route('laporan.export', ['type' => 'pernikahan', 'format' => 'pdf']) }}" target="_blank" class="flex-1 flex items-center justify-center px-3 py-2 bg-red-50 text-red-700 rounded-lg hover:bg-red-100 transition text-sm font-medium">
+                    <i class="fas fa-file-pdf mr-2"></i> PDF
+                </a>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Laporan Keuangan Section -->
+    <h3 class="text-lg font-bold text-gray-800 mb-4 border-b pb-2"><i class="fas fa-money-bill-wave mr-2 text-green-500"></i>Laporan Keuangan</h3>
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        
+        <!-- Iuran -->
+        <div class="bg-white border border-gray-200 rounded-xl p-4 hover:shadow-md transition">
+            <div class="flex items-center mb-3">
+                <div class="w-10 h-10 bg-green-100 rounded-full flex items-center justify-center text-green-600 mr-3">
+                    <i class="fas fa-hand-holding-usd"></i>
+                </div>
+                <div>
+                    <p class="font-bold text-gray-900">Laporan Iuran</p>
+                    <p class="text-xs text-gray-500">Data pembayaran warga</p>
+                </div>
+            </div>
+            <div class="flex space-x-2">
+                <a href="{{ route('iuran.export') }}" target="_blank" class="flex-1 flex items-center justify-center px-3 py-2 bg-green-50 text-green-700 rounded-lg hover:bg-green-100 transition text-sm font-medium">
+                    <i class="fas fa-file-excel mr-2"></i> Excel
+                </a>
+                <a href="{{ route('iuran.exportPdf') }}" target="_blank" class="flex-1 flex items-center justify-center px-3 py-2 bg-red-50 text-red-700 rounded-lg hover:bg-red-100 transition text-sm font-medium">
+                    <i class="fas fa-file-pdf mr-2"></i> PDF
+                </a>
+            </div>
+        </div>
+
     </div>
 
     <!-- ChartJS Scripts -->

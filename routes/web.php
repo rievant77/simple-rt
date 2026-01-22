@@ -34,7 +34,7 @@ Route::middleware(['auth', 'verified', 'sanitize', 'throttle.form'])->group(func
 
     // Laporan - accessible by all authenticated users
     Route::get('/laporan', [LaporanController::class, 'index'])->name('laporan.index');
-    Route::get('/laporan/export/{type}', [LaporanController::class, 'export'])->name('laporan.export');
+    Route::get('/laporan/export/{type}/{format}', [LaporanController::class, 'export'])->name('laporan.export');
 
     // Settings - accessible by all authenticated users
     Route::get('/settings', [\App\Http\Controllers\SettingController::class, 'index'])->name('settings.index');
