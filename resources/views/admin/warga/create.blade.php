@@ -31,7 +31,7 @@
                         <option value="">Pilih KK...</option>
                         @foreach($kartuKeluarga as $kk)
                             <option value="{{ $kk->id }}" {{ old('kartu_keluarga_id') == $kk->id ? 'selected' : '' }}>
-                                {{ $kk->no_kk }} - {{ $kk->alamat }}
+                                {{ $kk->no_kk }}
                             </option>
                         @endforeach
                     </select>

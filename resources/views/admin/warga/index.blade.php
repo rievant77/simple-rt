@@ -77,63 +77,74 @@
         }
     }
 }">
-    <!-- Header Actions -->
-    <div class="flex flex-col md:flex-row md:items-center md:justify-between mb-6 gap-4">
-        <!-- Search & Filters -->
-        <form method="GET" class="flex flex-col md:flex-row gap-3 flex-1">
-            <div class="relative flex-1 max-w-md">
-                <input type="text" name="search" value="{{ request('search') }}"
-                       placeholder="Cari: nama, nik, atau 'usia 63', 'status tetap'..."
-                       class="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
-                <i class="fas fa-search absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"></i>
-            </div>
-            <select name="status_tinggal" class="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
-                <option value="">Semua Status</option>
-                <option value="tetap" {{ request('status_tinggal') == 'tetap' ? 'selected' : '' }}>Tetap</option>
-                <option value="kontrak" {{ request('status_tinggal') == 'kontrak' ? 'selected' : '' }}>Kontrak</option>
-            </select>
-            <select name="jenis_kelamin" class="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
-                <option value="">Semua Jenis Kelamin</option>
-                <option value="L" {{ request('jenis_kelamin') == 'L' ? 'selected' : '' }}>Laki-laki</option>
-                <option value="P" {{ request('jenis_kelamin') == 'P' ? 'selected' : '' }}>Perempuan</option>
-            </select>
-            <button type="submit" class="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition">
-                <i class="fas fa-filter mr-1"></i> Filter
-            </button>
-        </form>
+    <!-- Toolbar -->
+    <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-4 mb-6">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <!-- Left Side: Select All & Search -->
+            <div class="flex flex-col sm:flex-row gap-4 flex-1">
+                @if(Auth::user()->canManageWarga())
+                <label class="flex items-center p-2 rounded-lg hover:bg-gray-50 cursor-pointer border border-transparent hover:border-gray-200 transition-colors">
+                    <input type="checkbox" @click="toggleAll()" :checked="allSelected"
+                           class="w-5 h-5 text-blue-600 rounded border-gray-300 focus:ring-blue-500 transition duration-150 ease-in-out">
+                    <span class="ml-3 text-sm font-medium text-gray-700">Pilih Semua</span>
+                </label>
+                <div class="h-auto w-px bg-gray-200 hidden sm:block"></div>
+                @endif
 
-        <!-- Actions -->
-        @if(Auth::user()->canManageWarga())
-        <div class="flex items-center space-x-2">
-            <!-- Import/Export Dropdown -->
-            <div x-data="{ open: false }" class="relative">
-                <button @click="open = !open" class="inline-flex items-center px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition">
-                    <i class="fas fa-file-excel mr-2 text-green-600"></i>
-                    Import/Export
-                    <i class="fas fa-chevron-down ml-2 text-xs"></i>
-                </button>
-                <div x-show="open" @click.away="open = false" x-transition
-                     class="absolute right-0 mt-2 w-48 bg-white rounded-lg shadow-lg border border-gray-200 z-10">
-                    <a href="{{ route('warga.export') }}" class="flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">
-                        <i class="fas fa-download mr-2 text-green-600"></i> Export Excel
-                    </a>
-                    <a href="{{ route('warga.template') }}" class="flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">
-                        <i class="fas fa-file-csv mr-2 text-blue-600"></i> Download Template
-                    </a>
-                    <hr class="my-1">
-                    <button @click="$refs.importModal.showModal(); open = false" class="w-full flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">
-                        <i class="fas fa-upload mr-2 text-orange-600"></i> Import Data
+                <form method="GET" class="relative flex-1">
+                    <i class="fas fa-search absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"></i>
+                    <input type="text" name="search" value="{{ request('search') }}"
+                           placeholder="Cari: nama, nik, atau 'usia 63', 'status tetap'..."
+                           class="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                </form>
+
+                <select name="status_tinggal" onchange="this.form.submit()" form="filter-form" class="px-4 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500">
+                    <option value="">Semua Status</option>
+                    <option value="tetap" {{ request('status_tinggal') == 'tetap' ? 'selected' : '' }}>Tetap</option>
+                    <option value="kontrak" {{ request('status_tinggal') == 'kontrak' ? 'selected' : '' }}>Kontrak</option>
+                </select>
+                <select name="jenis_kelamin" onchange="this.form.submit()" form="filter-form" class="px-4 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500">
+                    <option value="">Semua L/P</option>
+                    <option value="L" {{ request('jenis_kelamin') == 'L' ? 'selected' : '' }}>Laki-laki</option>
+                    <option value="P" {{ request('jenis_kelamin') == 'P' ? 'selected' : '' }}>Perempuan</option>
+                </select>
+                <form id="filter-form" method="GET" class="hidden"></form>
+            </div>
+
+            <!-- Right Side: Actions -->
+            <div class="flex items-center gap-3">
+                @if(Auth::user()->canManageWarga())
+                <!-- Import/Export Dropdown -->
+                <div x-data="{ open: false }" class="relative">
+                    <button @click="open = !open" class="inline-flex items-center px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition">
+                        <i class="fas fa-file-excel mr-2 text-green-600"></i>
+                        Import/Export
+                        <i class="fas fa-chevron-down ml-2 text-xs"></i>
                     </button>
+                    <div x-show="open" @click.away="open = false" x-transition
+                         class="absolute right-0 mt-2 w-48 bg-white rounded-lg shadow-lg border border-gray-200 z-50">
+                        <a href="{{ route('warga.export') }}" class="flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">
+                            <i class="fas fa-file-excel mr-2 text-green-600"></i> Export Excel
+                        </a>
+                        <a href="{{ route('warga.exportPdf') }}" class="flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">
+                            <i class="fas fa-file-pdf mr-2 text-red-600"></i> Export PDF
+                        </a>
+                        <a href="{{ route('warga.template') }}" class="flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">
+                            <i class="fas fa-download mr-2 text-blue-600"></i> Download Template
+                        </a>
+                        <hr class="my-1">
+                        <button @click="$refs.importModal.showModal(); open = false" class="w-full flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">
+                            <i class="fas fa-upload mr-2 text-orange-600"></i> Import Data
+                        </button>
+                    </div>
                 </div>
-            </div>
 
-            <a href="{{ route('warga.create') }}"
-               class="inline-flex items-center px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition">
-                <i class="fas fa-plus mr-2"></i>
-                Tambah Warga
-            </a>
+                <a href="{{ route('warga.create') }}" class="inline-flex items-center px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700 shadow-sm transition-all hover:shadow-md">
+                    <i class="fas fa-plus mr-2"></i> Tambah Warga
+                </a>
+                @endif
+            </div>
         </div>
-        @endif
     </div>
 
     <!-- Search Help Tooltip -->

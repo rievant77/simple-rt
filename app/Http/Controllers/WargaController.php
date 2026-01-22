@@ -245,56 +245,31 @@ class WargaController extends Controller
 
     public function downloadTemplate()
     {
-        $headers = [
-            'nik',
-            'nama',
-            'jenis_kelamin',
-            'tempat_lahir',
-            'tanggal_lahir',
-            'status_kawin',
-            'alamat_ktp',
-            'no_hp',
-            'no_kk',
-            'status_tinggal',
-            'pekerjaan',
-            'status_pekerjaan',
-            'penghasilan',
-            'tanggungan',
-            'kepemilikan_rumah',
-            'disabilitas',
-            'janda_duda',
-            'kondisi_khusus'
-        ];
+        return \Maatwebsite\Excel\Facades\Excel::download(
+            new \App\Exports\WargaTemplateExport(),
+            'template-import-warga.xlsx'
+        );
+    }
 
-        $callback = function () use ($headers) {
-            $file = fopen('php://output', 'w');
-            fputcsv($file, $headers);
-            fputcsv($file, [
-                '3201010101000001',
-                'Contoh Nama',
-                'Laki-laki',
-                'Jakarta',
-                '1990-01-01',
-                'menikah',
-                'Jl. Contoh No. 1',
-                '08123456789',
-                '3201010101000001',
-                'tetap',
-                'Wiraswasta',
-                'tetap',
-                '1000000-2500000',
-                '2',
-                'milik_sendiri',
-                'Tidak',
-                'Tidak',
-                'sehat'
-            ]);
-            fclose($file);
-        };
+    public function exportPdf()
+    {
+        $this->authorize('export', Warga::class);
 
-        return response()->stream($callback, 200, [
-            'Content-Type' => 'text/csv',
-            'Content-Disposition' => 'attachment; filename="template-import-warga.csv"',
-        ]);
+        try {
+            $warga = Warga::with('kartuKeluarga')
+                ->orderBy('nama_depan')
+                ->orderBy('nama_belakang')
+                ->get();
+
+            $settings = \App\Models\Setting::getGroup('surat');
+
+            $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('exports.warga-pdf', compact('warga', 'settings'));
+            $pdf->setPaper('a4', 'landscape');
+
+            return $pdf->download('data-warga-' . date('Y-m-d') . '.pdf');
+        } catch (\Exception $e) {
+            Log::error('Error exporting warga to PDF: ' . $e->getMessage());
+            return back()->with('error', 'Terjadi kesalahan saat mengekspor data ke PDF.');
+        }
     }
 }

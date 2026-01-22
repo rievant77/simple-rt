@@ -209,18 +209,32 @@ class KartuKeluargaController extends Controller
 
     public function downloadTemplate()
     {
-        $headers = ['no_kk', 'alamat', 'rt', 'rw', 'kelurahan', 'kecamatan', 'kota'];
+        return \Maatwebsite\Excel\Facades\Excel::download(
+            new \App\Exports\KartuKeluargaTemplateExport(),
+            'template-import-kk.xlsx'
+        );
+    }
 
-        $callback = function () use ($headers) {
-            $file = fopen('php://output', 'w');
-            fputcsv($file, $headers);
-            fputcsv($file, ['3201010101000001', 'Jl. Contoh No. 1', '05', '02', 'Kelurahan Contoh', 'Kecamatan Contoh', 'Kota Contoh']);
-            fclose($file);
-        };
+    public function exportPdf()
+    {
+        $this->authorize('viewAny', KartuKeluarga::class);
 
-        return response()->stream($callback, 200, [
-            'Content-Type' => 'text/csv',
-            'Content-Disposition' => 'attachment; filename="template-import-kk.csv"',
-        ]);
+        try {
+            $kartuKeluarga = KartuKeluarga::with('anggota')
+                ->orderBy('no_kk')
+                ->get();
+
+            $settings = \App\Models\Setting::getGroup('surat');
+
+            $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('exports.kk-pdf', compact('kartuKeluarga', 'settings'));
+            $pdf->setPaper('a4', 'landscape');
+
+            ActivityLog::log('export', 'Mengekspor data Kartu Keluarga ke PDF');
+
+            return $pdf->download('data-kk-' . date('Y-m-d') . '.pdf');
+        } catch (\Exception $e) {
+            Log::error('Error exporting KK to PDF: ' . $e->getMessage());
+            return back()->with('error', 'Terjadi kesalahan saat mengekspor data ke PDF.');
+        }
     }
 }

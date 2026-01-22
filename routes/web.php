@@ -67,6 +67,7 @@ Route::middleware(['auth', 'verified', 'sanitize', 'throttle.form'])->group(func
         Route::put('warga/{warga}', [WargaController::class, 'update'])->name('warga.update');
         Route::delete('warga/{warga}', [WargaController::class, 'destroy'])->name('warga.destroy');
         Route::get('warga-export', [WargaController::class, 'export'])->name('warga.export');
+        Route::get('warga-export-pdf', [WargaController::class, 'exportPdf'])->name('warga.exportPdf');
         Route::post('warga-import', [WargaController::class, 'import'])->name('warga.import');
         Route::get('warga-template', [WargaController::class, 'downloadTemplate'])->name('warga.template');
         Route::post('warga/bulk-destroy', [WargaController::class, 'bulkDestroy'])->name('warga.bulkDestroy');
@@ -84,6 +85,7 @@ Route::middleware(['auth', 'verified', 'sanitize', 'throttle.form'])->group(func
         Route::put('kk/{kk}', [KartuKeluargaController::class, 'update'])->name('kk.update');
         Route::delete('kk/{kk}', [KartuKeluargaController::class, 'destroy'])->name('kk.destroy');
         Route::get('kk-export', [KartuKeluargaController::class, 'export'])->name('kk.export');
+        Route::get('kk-export-pdf', [KartuKeluargaController::class, 'exportPdf'])->name('kk.exportPdf');
         Route::post('kk-import', [KartuKeluargaController::class, 'import'])->name('kk.import');
         Route::get('kk-template', [KartuKeluargaController::class, 'downloadTemplate'])->name('kk.template');
         Route::post('kk/bulk-destroy', [KartuKeluargaController::class, 'bulkDestroy'])->name('kk.bulkDestroy');

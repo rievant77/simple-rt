@@ -104,18 +104,27 @@
             <!-- Right Side: Actions -->
             <div class="flex items-center gap-3">
                 @if(Auth::user()->canManageWarga())
-                <!-- Import/Export -->
+                <!-- Import/Export Dropdown -->
                 <div x-data="{ open: false }" class="relative">
-                    <button @click="open = !open" class="p-2 text-gray-500 hover:text-gray-700 hover:bg-gray-100 rounded-lg transition-colors" title="Import/Export">
-                        <i class="fas fa-ellipsis-v"></i>
+                    <button @click="open = !open" class="inline-flex items-center px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition">
+                        <i class="fas fa-file-excel mr-2 text-green-600"></i>
+                        Import/Export
+                        <i class="fas fa-chevron-down ml-2 text-xs"></i>
                     </button>
                     <div x-show="open" @click.away="open = false" x-transition
-                         class="absolute right-0 mt-2 w-48 bg-white rounded-xl shadow-lg border border-gray-100 py-1 z-50">
+                         class="absolute right-0 mt-2 w-48 bg-white rounded-lg shadow-lg border border-gray-200 z-50">
                         <a href="{{ route('kk.export') }}" class="flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">
-                            <i class="fas fa-file-excel mr-3 text-green-600"></i> Export Excel
+                            <i class="fas fa-file-excel mr-2 text-green-600"></i> Export Excel
                         </a>
+                        <a href="{{ route('kk.exportPdf') }}" class="flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">
+                            <i class="fas fa-file-pdf mr-2 text-red-600"></i> Export PDF
+                        </a>
+                        <a href="{{ route('kk.template') }}" class="flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">
+                            <i class="fas fa-download mr-2 text-blue-600"></i> Download Template
+                        </a>
+                        <hr class="my-1">
                         <button @click="$refs.importModal.showModal(); open = false" class="w-full flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">
-                            <i class="fas fa-upload mr-3 text-blue-600"></i> Import Data
+                            <i class="fas fa-upload mr-2 text-orange-600"></i> Import Data
                         </button>
                     </div>
                 </div>
