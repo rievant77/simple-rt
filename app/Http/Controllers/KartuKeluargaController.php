@@ -189,7 +189,7 @@ class KartuKeluargaController extends Controller
         ]);
 
         try {
-            \Maatwebsite\Excel\Facades\Excel::import(new \App\Imports\KartuKeluargaImport, $request->file('file'));
+            \Maatwebsite\Excel\Facades\Excel::import(new \App\Imports\KartuKeluargaImport(), $request->file('file'));
 
             ActivityLog::log('import', 'Mengimport data Kartu Keluarga dari file Excel');
 
