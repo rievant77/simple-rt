@@ -6,9 +6,15 @@ use App\Models\KartuKeluarga;
 use Maatwebsite\Excel\Concerns\ToModel;
 use Maatwebsite\Excel\Concerns\WithHeadingRow;
 use Maatwebsite\Excel\Concerns\WithValidation;
+use Maatwebsite\Excel\Concerns\SkipsOnFailure;
+use Maatwebsite\Excel\Concerns\SkipsFailures;
+use Maatwebsite\Excel\Concerns\SkipsOnError;
+use Maatwebsite\Excel\Concerns\SkipsErrors;
 
-class KartuKeluargaImport implements ToModel, WithHeadingRow, WithValidation
+class KartuKeluargaImport implements ToModel, WithHeadingRow, WithValidation, SkipsOnFailure, SkipsOnError
 {
+    use SkipsFailures, SkipsErrors;
+
     /**
      * Normalize heading keys from Excel to expected format
      */
@@ -34,6 +40,11 @@ class KartuKeluargaImport implements ToModel, WithHeadingRow, WithValidation
     {
         $row = $this->normalizeRow($row);
 
+        // Skip if no_kk already exists
+        if (KartuKeluarga::where('no_kk', $row['no_kk'])->exists()) {
+            return null;
+        }
+
         return new KartuKeluarga([
             'no_kk' => $row['no_kk'],
             'alamat' => $row['alamat'] ?? '-',
@@ -53,7 +64,7 @@ class KartuKeluargaImport implements ToModel, WithHeadingRow, WithValidation
     public function rules(): array
     {
         return [
-            'no_kk' => 'required|string|size:16|unique:kartu_keluarga,no_kk',
+            'no_kk' => 'required|string|size:16',
         ];
     }
 
@@ -62,7 +73,6 @@ class KartuKeluargaImport implements ToModel, WithHeadingRow, WithValidation
         return [
             'no_kk.required' => 'Kolom No KK wajib diisi.',
             'no_kk.size' => 'No KK harus 16 digit.',
-            'no_kk.unique' => 'No KK sudah terdaftar.',
         ];
     }
 }

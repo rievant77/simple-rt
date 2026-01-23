@@ -7,10 +7,16 @@ use App\Models\KartuKeluarga;
 use Maatwebsite\Excel\Concerns\ToModel;
 use Maatwebsite\Excel\Concerns\WithHeadingRow;
 use Maatwebsite\Excel\Concerns\WithValidation;
+use Maatwebsite\Excel\Concerns\SkipsOnFailure;
+use Maatwebsite\Excel\Concerns\SkipsFailures;
+use Maatwebsite\Excel\Concerns\SkipsOnError;
+use Maatwebsite\Excel\Concerns\SkipsErrors;
 use Carbon\Carbon;
 
-class WargaImport implements ToModel, WithHeadingRow, WithValidation
+class WargaImport implements ToModel, WithHeadingRow, WithValidation, SkipsOnFailure, SkipsOnError
 {
+    use SkipsFailures, SkipsErrors;
+
     /**
      * Normalize heading keys from Excel to expected format
      */
@@ -27,6 +33,7 @@ class WargaImport implements ToModel, WithHeadingRow, WithValidation
             'no_kk_16_digit' => 'no_kk',
             'status_tinggal_tetapkontrak' => 'status_tinggal',
             'status_pekerjaan_tetaptidak_tetappengangguranpelajar' => 'status_pekerjaan',
+            'status_pekerjaan_tetaptidak_tetappengangguran' => 'status_pekerjaan',
             'penghasilan_500000500000_10000001000000_25000002500000' => 'penghasilan',
             'jumlah_tanggungan' => 'jumlah_tanggungan',
             'status_rumah_milik_sendirimilik_orang_tuasewadinas_menumpang' => 'status_rumah',
@@ -48,6 +55,11 @@ class WargaImport implements ToModel, WithHeadingRow, WithValidation
     public function model(array $row)
     {
         $row = $this->normalizeRow($row);
+
+        // Skip if NIK already exists
+        if (Warga::where('nik', $row['nik'])->exists()) {
+            return null;
+        }
 
         // Find or create KK
         $kk = null;
@@ -128,7 +140,7 @@ class WargaImport implements ToModel, WithHeadingRow, WithValidation
     public function rules(): array
     {
         return [
-            'nik' => 'required|string|size:16|unique:warga,nik',
+            'nik' => 'required|string|size:16',
             'nama' => 'required|string|max:255',
         ];
     }
@@ -138,7 +150,6 @@ class WargaImport implements ToModel, WithHeadingRow, WithValidation
         return [
             'nik.required' => 'Kolom NIK wajib diisi.',
             'nik.size' => 'NIK harus 16 digit.',
-            'nik.unique' => 'NIK sudah terdaftar.',
             'nama.required' => 'Kolom Nama wajib diisi.',
         ];
     }
