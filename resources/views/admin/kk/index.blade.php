@@ -80,7 +80,7 @@
     }
 }">
     <!-- Toolbar -->
-    <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-4 mb-6">
+    <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-4 mb-6 relative z-10">
         <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
             <!-- Left Side: Select All & Search -->
             <div class="flex flex-col sm:flex-row gap-4 flex-1">
