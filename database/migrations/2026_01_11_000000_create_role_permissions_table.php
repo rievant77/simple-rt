@@ -13,6 +13,9 @@ return new class extends Migration
         Schema::create('role_permissions', function (Blueprint $table) {
             $table->id();
             $table->string('role')->unique();
+            $table->boolean('view_warga')->default(false);
+            $table->boolean('view_keuangan')->default(false);
+            $table->boolean('view_surat')->default(false);
             $table->boolean('manage_warga')->default(false);
             $table->boolean('manage_keuangan')->default(false);
             $table->boolean('manage_surat')->default(false);
