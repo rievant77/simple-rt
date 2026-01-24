@@ -113,10 +113,10 @@
                     </button>
                     <div x-show="open" @click.away="open = false" x-transition
                          class="absolute right-0 mt-2 w-48 bg-white rounded-lg shadow-lg border border-gray-200 z-50">
-                        <a href="{{ route('kk.export') }}" class="flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">
+                        <a href="{{ route('kk.export') }}" data-loading data-loading-title="Mengekspor Data..." data-loading-message="Menyiapkan file Excel..." class="flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">
                             <i class="fas fa-file-excel mr-2 text-green-600"></i> Export Excel
                         </a>
-                        <a href="{{ route('kk.exportPdf') }}" class="flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">
+                        <a href="{{ route('kk.exportPdf') }}" data-loading data-loading-title="Mengekspor PDF..." data-loading-message="Menyiapkan file PDF..." class="flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">
                             <i class="fas fa-file-pdf mr-2 text-red-600"></i> Export PDF
                         </a>
                         <a href="{{ route('kk.template') }}" class="flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">
@@ -156,7 +156,8 @@
                     <i class="fas fa-times"></i>
                 </button>
             </div>
-            <form action="{{ route('kk.import') }}" method="POST" enctype="multipart/form-data">
+            <form action="{{ route('kk.import') }}" method="POST" enctype="multipart/form-data"
+                data-loading data-loading-title="Mengimport Data..." data-loading-message="Memproses file Excel, mohon tunggu...">
                 @csrf
                 <div class="mb-4">
                     <label class="block text-sm font-medium text-gray-700 mb-2">File Excel/CSV</label>
@@ -178,6 +179,14 @@
             </form>
         </div>
     </dialog>
+
+    <!-- Per Page Selector & Table -->
+    <div class="flex items-center justify-between mb-4">
+        <x-per-page-selector />
+        <div class="text-sm text-gray-500">
+            Total: {{ $kartuKeluarga->total() }} data
+        </div>
+    </div>
 
     <!-- Table View -->
     <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-x-auto">

@@ -31,7 +31,8 @@ class PengeluaranController extends Controller
             $query->where('kategori', $request->kategori);
         }
 
-        $pengeluaran = $query->paginate(15)->withQueryString();
+        $perPage = $request->get('per_page', 15);
+        $pengeluaran = $query->paginate($perPage)->withQueryString();
         $totalPengeluaran = $query->sum('nominal');
 
         return view('admin.pengeluaran.index', compact('pengeluaran', 'bulan', 'tahun', 'totalPengeluaran'));

@@ -65,7 +65,8 @@ class KartuKeluargaController extends Controller
             $query->orderBy('no_kk', 'asc');
         }
 
-        $kartuKeluarga = $query->paginate(15)->withQueryString();
+        $perPage = $request->get('per_page', 15);
+        $kartuKeluarga = $query->paginate($perPage)->withQueryString();
 
         return view('admin.kk.index', compact('kartuKeluarga'));
     }

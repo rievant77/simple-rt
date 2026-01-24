@@ -42,7 +42,8 @@ class SuratController extends Controller
             $query->orderBy('created_at', 'desc');
         }
 
-        $surat = $query->paginate(15)->withQueryString();
+        $perPage = $request->get('per_page', 15);
+        $surat = $query->paginate($perPage)->withQueryString();
 
         return view('admin.surat.index', compact('surat'));
     }

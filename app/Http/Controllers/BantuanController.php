@@ -24,7 +24,8 @@ class BantuanController extends Controller
             $query->where('tahun_mulai', $request->tahun);
         }
 
-        $bantuan = $query->paginate(20)->withQueryString();
+        $perPage = $request->get('per_page', 20);
+        $bantuan = $query->paginate($perPage)->withQueryString();
 
         return view('admin.bantuan.index', compact('bantuan'));
     }

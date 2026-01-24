@@ -25,7 +25,8 @@ class UserController extends Controller
             });
         }
 
-        $users = $query->orderBy('name')->paginate(15)->withQueryString();
+        $perPage = $request->get('per_page', 15);
+        $users = $query->orderBy('name')->paginate($perPage)->withQueryString();
 
         return view('admin.users.index', compact('users'));
     }

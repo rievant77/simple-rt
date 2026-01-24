@@ -336,6 +336,9 @@
              class="fixed inset-0 z-40 bg-black bg-opacity-50 lg:hidden">
         </div>
 
+        <!-- Loading Overlay -->
+        <x-loading-overlay />
+
         <!-- jQuery -->
         <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
         <!-- Select2 JS -->

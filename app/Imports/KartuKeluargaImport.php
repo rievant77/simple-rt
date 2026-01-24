@@ -5,74 +5,71 @@ namespace App\Imports;
 use App\Models\KartuKeluarga;
 use Maatwebsite\Excel\Concerns\ToModel;
 use Maatwebsite\Excel\Concerns\WithHeadingRow;
-use Maatwebsite\Excel\Concerns\WithValidation;
-use Maatwebsite\Excel\Concerns\SkipsOnFailure;
-use Maatwebsite\Excel\Concerns\SkipsFailures;
 use Maatwebsite\Excel\Concerns\SkipsOnError;
 use Maatwebsite\Excel\Concerns\SkipsErrors;
+use Illuminate\Support\Facades\Log;
 
-class KartuKeluargaImport implements ToModel, WithHeadingRow, WithValidation, SkipsOnFailure, SkipsOnError
+class KartuKeluargaImport implements ToModel, WithHeadingRow, SkipsOnError
 {
-    use SkipsFailures, SkipsErrors;
+    use SkipsErrors;
 
     /**
-     * Normalize heading keys from Excel to expected format
+     * Get value from row with multiple possible key names
      */
-    protected function normalizeRow(array $row): array
+    protected function getValue(array $row, array $possibleKeys, $default = null)
     {
-        // Map complex column names to simple field names
-        $mapping = [
-            'no_kk_16_digit' => 'no_kk',
-            'kotakabupaten' => 'kota',
-            'kota_kabupaten' => 'kota',
-        ];
-
-        $normalized = [];
-        foreach ($row as $key => $value) {
-            $normalizedKey = $mapping[$key] ?? $key;
-            $normalized[$normalizedKey] = $value;
+        foreach ($possibleKeys as $key) {
+            if (isset($row[$key]) && $row[$key] !== null && $row[$key] !== '') {
+                return $row[$key];
+            }
         }
-
-        return $normalized;
+        return $default;
     }
 
     public function model(array $row)
     {
-        $row = $this->normalizeRow($row);
+        // Log the row keys for debugging (can be removed later)
+        Log::info('KK Import Row Keys: ' . implode(', ', array_keys($row)));
+        Log::info('KK Import Row Values: ' . json_encode($row));
 
-        // Skip if no_kk already exists
-        if (KartuKeluarga::where('no_kk', $row['no_kk'])->exists()) {
+        // Get no_kk with multiple possible column names
+        $noKk = $this->getValue($row, [
+            'no_kk',
+            'no_kk_16_digit',
+            'nokk',
+            'nomor_kk',
+            0  // First column if numeric keys
+        ]);
+
+        // Skip if no_kk is empty
+        if (empty($noKk)) {
+            Log::warning('KK Import: no_kk is empty, skipping row');
             return null;
         }
 
+        // Skip if no_kk already exists
+        if (KartuKeluarga::where('no_kk', $noKk)->exists()) {
+            Log::info("KK Import: no_kk {$noKk} already exists, skipping");
+            return null;
+        }
+
+        $alamat = $this->getValue($row, ['alamat', 1], '-');
+        $rt = $this->getValue($row, ['rt', 2], '05');
+        $rw = $this->getValue($row, ['rw', 3], '02');
+        $kelurahan = $this->getValue($row, ['kelurahan', 4]);
+        $kecamatan = $this->getValue($row, ['kecamatan', 5]);
+        $kota = $this->getValue($row, ['kota', 'kotakabupaten', 'kota_kabupaten', 6]);
+
+        Log::info("KK Import: Creating KK with no_kk: {$noKk}");
+
         return new KartuKeluarga([
-            'no_kk' => $row['no_kk'],
-            'alamat' => $row['alamat'] ?? '-',
-            'rt' => $row['rt'] ?? '05',
-            'rw' => $row['rw'] ?? '02',
-            'kelurahan' => $row['kelurahan'] ?? null,
-            'kecamatan' => $row['kecamatan'] ?? null,
-            'kota' => $row['kota'] ?? null,
+            'no_kk' => $noKk,
+            'alamat' => $alamat,
+            'rt' => $rt,
+            'rw' => $rw,
+            'kelurahan' => $kelurahan,
+            'kecamatan' => $kecamatan,
+            'kota' => $kota,
         ]);
-    }
-
-    public function prepareForValidation(array $row): array
-    {
-        return $this->normalizeRow($row);
-    }
-
-    public function rules(): array
-    {
-        return [
-            'no_kk' => 'required|string|size:16',
-        ];
-    }
-
-    public function customValidationMessages(): array
-    {
-        return [
-            'no_kk.required' => 'Kolom No KK wajib diisi.',
-            'no_kk.size' => 'No KK harus 16 digit.',
-        ];
     }
 }

@@ -96,7 +96,8 @@ class WargaController extends Controller
             $query->orderBy('nama_depan', 'asc')->orderBy('nama_belakang', 'asc');
         }
 
-        $warga = $query->paginate(15)->withQueryString();
+        $perPage = $request->get('per_page', 15);
+        $warga = $query->paginate($perPage)->withQueryString();
 
         return view('admin.warga.index', compact('warga'));
     }

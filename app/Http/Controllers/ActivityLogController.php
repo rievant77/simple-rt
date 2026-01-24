@@ -36,7 +36,8 @@ class ActivityLogController extends Controller
             $query->whereDate('created_at', '<=', $request->date_to);
         }
 
-        $logs = $query->paginate(25)->withQueryString();
+        $perPage = $request->get('per_page', 25);
+        $logs = $query->paginate($perPage)->withQueryString();
         $users = User::orderBy('name')->get();
 
         $actions = ['create', 'update', 'delete', 'login', 'logout', 'approve', 'import', 'export'];

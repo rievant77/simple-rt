@@ -54,7 +54,8 @@ class IuranController extends Controller
             $query->orderBy('status', 'asc');
         }
 
-        $iuran = $query->paginate(20)->withQueryString();
+        $perPage = $request->get('per_page', 20);
+        $iuran = $query->paginate($perPage)->withQueryString();
         $jenisIuran = JenisIuran::where('is_active', true)->get();
 
         // Build base query for summary stats
