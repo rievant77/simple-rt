@@ -59,11 +59,8 @@ class WargaImport implements ToModel, WithHeadingRow, SkipsOnError
             return null;
         }
 
-        // Skip if NIK already exists
-        if (Warga::where('nik', $nik)->exists()) {
-            Log::info("Warga Import: NIK {$nik} already exists, skipping");
-            return null;
-        }
+        // Check if warga already exists
+        $existingWarga = Warga::where('nik', $nik)->first();
 
         // Get No KK (column J = index 9 in new template)
         $noKk = $this->getValue($row, [
@@ -212,10 +209,8 @@ class WargaImport implements ToModel, WithHeadingRow, SkipsOnError
         $namaDepan = $namaParts[0] ?? '';
         $namaBelakang = $namaParts[1] ?? '';
 
-        Log::info("Warga Import: Creating Warga with NIK: {$nik}, Nama: {$nama}");
-
-        return new Warga([
-            'nik' => $nik,
+        // Data to update/create
+        $data = [
             'nama' => $nama,
             'nama_depan' => $namaDepan,
             'nama_belakang' => $namaBelakang,
@@ -238,6 +233,16 @@ class WargaImport implements ToModel, WithHeadingRow, SkipsOnError
             'is_disabilitas' => $isDisabilitas,
             'is_janda_duda' => $isJandaDuda,
             'kondisi_khusus' => $kondisiKhusus,
-        ]);
+        ];
+
+        // Update existing or create new
+        if ($existingWarga) {
+            Log::info("Warga Import: Updating existing warga NIK: {$nik}, Nama: {$nama}");
+            $existingWarga->update($data);
+            return null; // Return null karena sudah diupdate manual
+        }
+
+        Log::info("Warga Import: Creating new warga NIK: {$nik}, Nama: {$nama}");
+        return new Warga(array_merge(['nik' => $nik], $data));
     }
 }
