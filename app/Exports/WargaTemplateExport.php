@@ -64,6 +64,7 @@ class WargaTemplateMainSheet extends StringValueBinder implements FromArray, Wit
                 'Jl. Contoh No. 123',
                 '08123456789',
                 '3201010101000001',
+                'kepala',
                 'tetap',
                 'Karyawan Swasta',
                 'tetap',
@@ -85,6 +86,7 @@ class WargaTemplateMainSheet extends StringValueBinder implements FromArray, Wit
                 'Jl. Contoh No. 123',
                 '08234567890',
                 '3201010101000001',
+                'istri',
                 'tetap',
                 'Pelajar/Mahasiswa',
                 'tidak_tetap',
@@ -111,6 +113,7 @@ class WargaTemplateMainSheet extends StringValueBinder implements FromArray, Wit
             'Alamat KTP',
             'No HP',
             'No KK',
+            'Hubungan Keluarga',
             'Status Tinggal',
             'Pekerjaan',
             'Status Pekerjaan',
@@ -136,22 +139,23 @@ class WargaTemplateMainSheet extends StringValueBinder implements FromArray, Wit
             'H' => 30,  // Alamat KTP
             'I' => 15,  // No HP
             'J' => 20,  // No KK
-            'K' => 15,  // Status Tinggal
-            'L' => 25,  // Pekerjaan
-            'M' => 18,  // Status Pekerjaan
-            'N' => 22,  // Penghasilan
-            'O' => 18,  // Tanggungan
-            'P' => 18,  // Status Rumah
-            'Q' => 12,  // Disabilitas
-            'R' => 12,  // Janda/Duda
-            'S' => 15,  // Kondisi Khusus
+            'K' => 18,  // Hubungan Keluarga
+            'L' => 15,  // Status Tinggal
+            'M' => 25,  // Pekerjaan
+            'N' => 18,  // Status Pekerjaan
+            'O' => 22,  // Penghasilan
+            'P' => 18,  // Tanggungan
+            'Q' => 18,  // Status Rumah
+            'R' => 12,  // Disabilitas
+            'S' => 12,  // Janda/Duda
+            'T' => 15,  // Kondisi Khusus
         ];
     }
 
     public function styles(Worksheet $sheet)
     {
         // Header style
-        $sheet->getStyle('A1:S1')->applyFromArray([
+        $sheet->getStyle('A1:T1')->applyFromArray([
             'font' => [
                 'bold' => true,
                 'color' => ['rgb' => 'FFFFFF'],
@@ -174,7 +178,7 @@ class WargaTemplateMainSheet extends StringValueBinder implements FromArray, Wit
         ]);
 
         // Data rows style
-        $sheet->getStyle('A2:S3')->applyFromArray([
+        $sheet->getStyle('A2:T3')->applyFromArray([
             'fill' => [
                 'fillType' => Fill::FILL_SOLID,
                 'startColor' => ['rgb' => 'F3F4F6'],
@@ -225,26 +229,29 @@ class WargaTemplateMainSheet extends StringValueBinder implements FromArray, Wit
                 // Dropdown for Agama (Column G)
                 $this->setDropdownValidation($sheet, 'G', 2, $maxRow, '"Islam,Kristen,Katolik,Hindu,Buddha,Konghucu"', 'Agama', 'Pilih agama');
 
-                // Dropdown for Status Tinggal (Column K)
-                $this->setDropdownValidation($sheet, 'K', 2, $maxRow, '"tetap,kontrak"', 'Status Tinggal', 'Pilih status tinggal');
+                // Dropdown for Hubungan Keluarga (Column K)
+                $this->setDropdownValidation($sheet, 'K', 2, $maxRow, '"kepala,istri,anak,menantu,cucu,orang_tua,lainnya"', 'Hubungan Keluarga', 'Pilih hubungan dalam KK');
 
-                // Dropdown for Status Pekerjaan (Column M)
-                $this->setDropdownValidation($sheet, 'M', 2, $maxRow, '"tetap,tidak_tetap,pengangguran"', 'Status Pekerjaan', 'Pilih status pekerjaan');
+                // Dropdown for Status Tinggal (Column L)
+                $this->setDropdownValidation($sheet, 'L', 2, $maxRow, '"tetap,kontrak"', 'Status Tinggal', 'Pilih status tinggal');
 
-                // Dropdown for Penghasilan (Column N)
-                $this->setDropdownValidation($sheet, 'N', 2, $maxRow, '"<500000,500000-1000000,1000000-2500000,>2500000"', 'Penghasilan', 'Pilih rentang penghasilan');
+                // Dropdown for Status Pekerjaan (Column N)
+                $this->setDropdownValidation($sheet, 'N', 2, $maxRow, '"tetap,tidak_tetap,pengangguran"', 'Status Pekerjaan', 'Pilih status pekerjaan');
 
-                // Dropdown for Status Rumah (Column P)
-                $this->setDropdownValidation($sheet, 'P', 2, $maxRow, '"milik_sendiri,milik_orang_tua,sewa,dinas,menumpang"', 'Status Rumah', 'Pilih status kepemilikan rumah');
+                // Dropdown for Penghasilan (Column O)
+                $this->setDropdownValidation($sheet, 'O', 2, $maxRow, '"<500000,500000-1000000,1000000-2500000,>2500000"', 'Penghasilan', 'Pilih rentang penghasilan');
 
-                // Dropdown for Disabilitas (Column Q)
-                $this->setDropdownValidation($sheet, 'Q', 2, $maxRow, '"Ya,Tidak"', 'Disabilitas', 'Pilih Ya atau Tidak');
+                // Dropdown for Status Rumah (Column Q)
+                $this->setDropdownValidation($sheet, 'Q', 2, $maxRow, '"milik_sendiri,milik_orang_tua,sewa,dinas,menumpang"', 'Status Rumah', 'Pilih status kepemilikan rumah');
 
-                // Dropdown for Janda/Duda (Column R)
-                $this->setDropdownValidation($sheet, 'R', 2, $maxRow, '"Ya,Tidak"', 'Janda/Duda', 'Pilih Ya atau Tidak');
+                // Dropdown for Disabilitas (Column R)
+                $this->setDropdownValidation($sheet, 'R', 2, $maxRow, '"Ya,Tidak"', 'Disabilitas', 'Pilih Ya atau Tidak');
 
-                // Dropdown for Kondisi Khusus (Column S)
-                $this->setDropdownValidation($sheet, 'S', 2, $maxRow, '"sehat,hamil,menyusui,sakit_kronis"', 'Kondisi Khusus', 'Pilih kondisi kesehatan');
+                // Dropdown for Janda/Duda (Column S)
+                $this->setDropdownValidation($sheet, 'S', 2, $maxRow, '"Ya,Tidak"', 'Janda/Duda', 'Pilih Ya atau Tidak');
+
+                // Dropdown for Kondisi Khusus (Column T)
+                $this->setDropdownValidation($sheet, 'T', 2, $maxRow, '"sehat,hamil,menyusui,sakit_kronis"', 'Kondisi Khusus', 'Pilih kondisi kesehatan');
 
                 // Dropdown for No KK from Data KK sheet (Column J)
                 $kkCount = KartuKeluarga::count();
