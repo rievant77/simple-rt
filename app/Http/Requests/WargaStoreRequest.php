@@ -61,12 +61,23 @@ class WargaStoreRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
+        // Convert text fields to title case (capitalize first letter of each word)
+        $namaDepan = $this->nama_depan ? ucwords(strtolower($this->nama_depan)) : null;
+        $namaBelakang = $this->nama_belakang ? ucwords(strtolower($this->nama_belakang)) : null;
+
         $this->merge([
             'is_kepala_keluarga' => $this->boolean('is_kepala_keluarga'),
             'is_disabilitas' => $this->boolean('is_disabilitas'),
             'is_janda_duda' => $this->boolean('is_janda_duda'),
+            // Title case for text fields
+            'nama_depan' => $namaDepan,
+            'nama_belakang' => $namaBelakang,
+            'nama_alias' => $this->nama_alias ? ucwords(strtolower($this->nama_alias)) : null,
+            'tempat_lahir' => $this->tempat_lahir ? ucwords(strtolower($this->tempat_lahir)) : null,
+            'pekerjaan' => $this->pekerjaan ? ucwords(strtolower($this->pekerjaan)) : null,
+            'alamat' => $this->alamat ? ucwords(strtolower($this->alamat)) : null,
             // Generate nama from nama_depan + nama_belakang for backward compatibility
-            'nama' => trim(($this->nama_depan ?? '') . ' ' . ($this->nama_belakang ?? '')),
+            'nama' => trim(($namaDepan ?? '') . ' ' . ($namaBelakang ?? '')),
         ]);
     }
 }
