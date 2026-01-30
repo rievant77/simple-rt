@@ -72,6 +72,14 @@ class WargaPolicy
     }
 
     /**
+     * Determine whether the user can bulk delete warga data.
+     */
+    public function bulkDelete(User $user): bool
+    {
+        return $user->canManageWarga();
+    }
+
+    /**
      * Determine whether the user can export warga data.
      */
     public function export(User $user): bool

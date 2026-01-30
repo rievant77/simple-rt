@@ -143,7 +143,7 @@ class KartuKeluargaController extends Controller
 
     public function bulkDestroy(Request $request)
     {
-        $this->authorize('delete', KartuKeluarga::class);
+        $this->authorize('bulkDelete', KartuKeluarga::class);
 
         try {
             $validated = $request->validate([

@@ -190,7 +190,7 @@ class WargaController extends Controller
 
     public function bulkDestroy(Request $request)
     {
-        $this->authorize('delete', Warga::class);
+        $this->authorize('bulkDelete', Warga::class);
 
         try {
             $validated = $request->validate([

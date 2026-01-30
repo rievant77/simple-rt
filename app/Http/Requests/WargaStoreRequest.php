@@ -18,6 +18,7 @@ class WargaStoreRequest extends FormRequest
             'nik' => 'required|string|size:16|unique:warga,nik|regex:/^[0-9]+$/',
             'nama_depan' => 'required|string|max:100',
             'nama_belakang' => 'nullable|string|max:100',
+            'nama' => 'required|string|max:200',
             'nama_alias' => 'nullable|string|max:100',
             'jenis_kelamin' => 'required|in:L,P',
             'tempat_lahir' => 'required|string|max:255',

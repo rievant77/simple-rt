@@ -37,6 +37,11 @@ class KartuKeluargaPolicy
         return $user->canManageWarga();
     }
 
+    public function bulkDelete(User $user): bool
+    {
+        return $user->canManageWarga();
+    }
+
     public function export(User $user): bool
     {
         return $user->canViewWarga();
