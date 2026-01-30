@@ -27,6 +27,7 @@ class WargaStoreRequest extends FormRequest
             'alamat' => 'nullable|string|max:500',
             'status_tinggal' => 'required|in:tetap,kontrak',
             'status_kawin' => 'required|in:belum_kawin,kawin,cerai_hidup,cerai_mati',
+            'agama' => 'required|in:Islam,Kristen,Katolik,Hindu,Buddha,Konghucu',
             'is_kepala_keluarga' => 'boolean',
             'hubungan_keluarga' => 'required|in:kepala,istri,anak,menantu,cucu,orang_tua,lainnya',
             'pekerjaan' => 'nullable|string|max:255',

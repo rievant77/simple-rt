@@ -25,6 +25,7 @@ class Warga extends Model
         'alamat',
         'status_tinggal',
         'status_kawin',
+        'agama',
         'is_kepala_keluarga',
         'hubungan_keluarga',
         'pekerjaan',

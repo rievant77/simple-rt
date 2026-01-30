@@ -65,12 +65,12 @@ class WargaImport implements ToModel, WithHeadingRow, SkipsOnError
             return null;
         }
 
-        // Get No KK
+        // Get No KK (column J = index 9 in new template)
         $noKk = $this->getValue($row, [
             'no_kk',
             'no_kk_16_digit',
             'nokk',
-            8  // 9th column if numeric keys
+            9  // 10th column if numeric keys
         ]);
 
         // Find or create KK
@@ -127,28 +127,33 @@ class WargaImport implements ToModel, WithHeadingRow, SkipsOnError
             $statusKawin = 'cerai_mati';
         }
 
+        // Get agama
+        $agamaRaw = $this->getValue($row, ['agama', 6], 'Islam');
+        $validAgama = ['Islam', 'Kristen', 'Katolik', 'Hindu', 'Buddha', 'Konghucu'];
+        $agama = in_array($agamaRaw, $validAgama) ? $agamaRaw : 'Islam';
+
         // Get alamat
-        $alamat = $this->getValue($row, ['alamat', 'alamat_ktp', 6], '-');
+        $alamat = $this->getValue($row, ['alamat', 'alamat_ktp', 7], '-');
 
         // Get no HP
-        $noHp = $this->getValue($row, ['no_hp', 7]);
+        $noHp = $this->getValue($row, ['no_hp', 8]);
 
         // Get status tinggal
         $statusTinggalRaw = $this->getValue($row, [
             'status_tinggal',
             'status_tinggal_tetapkontrak',
-            9
+            10
         ], 'tetap');
         $statusTinggal = strtolower($statusTinggalRaw) == 'kontrak' ? 'kontrak' : 'tetap';
 
         // Get pekerjaan
-        $pekerjaan = $this->getValue($row, ['pekerjaan', 10], 'Lainnya');
+        $pekerjaan = $this->getValue($row, ['pekerjaan', 11], 'Lainnya');
 
         // Get status pekerjaan (validate enum values)
         $statusPekerjaanRaw = $this->getValue($row, [
             'status_pekerjaan',
             'status_pekerjaan_tetaptidak_tetappengangguran',
-            11
+            12
         ]);
         $validStatusPekerjaan = ['tetap', 'tidak_tetap', 'pengangguran'];
         $statusPekerjaan = in_array(strtolower($statusPekerjaanRaw ?? ''), $validStatusPekerjaan)
@@ -159,37 +164,37 @@ class WargaImport implements ToModel, WithHeadingRow, SkipsOnError
         $penghasilanRaw = $this->getValue($row, [
             'penghasilan',
             'penghasilan_500000500000_10000001000000_25000002500000',
-            12
+            13
         ]);
         $validPenghasilan = ['<500000', '500000-1000000', '1000000-2500000', '>2500000'];
         $penghasilan = in_array($penghasilanRaw, $validPenghasilan) ? $penghasilanRaw : null;
 
         // Get jumlah tanggungan
-        $jumlahTanggungan = $this->getValue($row, ['jumlah_tanggungan', 'tanggungan', 13], 0);
+        $jumlahTanggungan = $this->getValue($row, ['jumlah_tanggungan', 'tanggungan', 14], 0);
 
         // Get status rumah (validate enum values)
         $statusRumahRaw = $this->getValue($row, [
             'status_rumah',
             'status_rumah_milik_sendirimilik_orang_tuasewadinas_menumpang',
             'kepemilikan_rumah',
-            14
+            15
         ]);
         $validStatusRumah = ['milik_sendiri', 'milik_orang_tua', 'sewa', 'dinas', 'menumpang'];
         $statusRumah = in_array($statusRumahRaw, $validStatusRumah) ? $statusRumahRaw : null;
 
         // Get disabilitas
-        $disabilitasRaw = $this->getValue($row, ['disabilitas', 'disabilitas_yatidak', 15], 'tidak');
+        $disabilitasRaw = $this->getValue($row, ['disabilitas', 'disabilitas_yatidak', 16], 'tidak');
         $isDisabilitas = strtolower($disabilitasRaw) == 'ya';
 
         // Get janda/duda
-        $jandaDudaRaw = $this->getValue($row, ['janda_duda', 'jandaduda_yatidak', 16], 'tidak');
+        $jandaDudaRaw = $this->getValue($row, ['janda_duda', 'jandaduda_yatidak', 17], 'tidak');
         $isJandaDuda = strtolower($jandaDudaRaw) == 'ya';
 
         // Get kondisi khusus
         $kondisiKhusus = $this->getValue($row, [
             'kondisi_khusus',
             'kondisi_khusus_sehathamilmenyusuisakit_kronis',
-            17
+            18
         ], 'sehat');
 
         // Split nama into nama_depan and nama_belakang
@@ -208,6 +213,7 @@ class WargaImport implements ToModel, WithHeadingRow, SkipsOnError
             'tempat_lahir' => $tempatLahir,
             'tanggal_lahir' => $tanggalLahir,
             'status_kawin' => $statusKawin,
+            'agama' => $agama,
             'alamat' => $alamat,
             'no_hp' => $noHp,
             'kartu_keluarga_id' => $kk?->id,

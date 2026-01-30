@@ -2,6 +2,7 @@
 
 namespace App\Exports;
 
+use App\Models\KartuKeluarga;
 use Maatwebsite\Excel\Concerns\FromArray;
 use Maatwebsite\Excel\Concerns\WithHeadings;
 use Maatwebsite\Excel\Concerns\WithStyles;
@@ -9,6 +10,9 @@ use Maatwebsite\Excel\Concerns\WithColumnWidths;
 use Maatwebsite\Excel\Concerns\WithTitle;
 use Maatwebsite\Excel\Concerns\WithColumnFormatting;
 use Maatwebsite\Excel\Concerns\WithCustomValueBinder;
+use Maatwebsite\Excel\Concerns\WithEvents;
+use Maatwebsite\Excel\Concerns\WithMultipleSheets;
+use Maatwebsite\Excel\Events\AfterSheet;
 use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 use PhpOffice\PhpSpreadsheet\Style\Fill;
 use PhpOffice\PhpSpreadsheet\Style\Border;
@@ -17,19 +21,35 @@ use PhpOffice\PhpSpreadsheet\Style\NumberFormat;
 use PhpOffice\PhpSpreadsheet\Cell\StringValueBinder;
 use PhpOffice\PhpSpreadsheet\Cell\Cell;
 use PhpOffice\PhpSpreadsheet\Cell\DataType;
+use PhpOffice\PhpSpreadsheet\Cell\DataValidation;
 
-class WargaTemplateExport extends StringValueBinder implements FromArray, WithHeadings, WithStyles, WithColumnWidths, WithTitle, WithColumnFormatting, WithCustomValueBinder
+class WargaTemplateExport implements WithMultipleSheets
+{
+    public function sheets(): array
+    {
+        return [
+            new WargaTemplateMainSheet(),
+            new WargaTemplateKkSheet(),
+        ];
+    }
+}
+
+/**
+ * Main sheet for Warga template
+ */
+class WargaTemplateMainSheet extends StringValueBinder implements FromArray, WithHeadings, WithStyles, WithColumnWidths, WithTitle, WithColumnFormatting, WithCustomValueBinder, WithEvents
 {
     public function bindValue(Cell $cell, $value)
     {
-        // Force NIK (column A) and No KK (column I) to be explicit strings
+        // Force NIK (column A) and No KK (column J) to be explicit strings
         $column = $cell->getColumn();
-        if (in_array($column, ['A', 'I']) && $cell->getRow() > 1) {
+        if (in_array($column, ['A', 'J']) && $cell->getRow() > 1) {
             $cell->setValueExplicit((string) $value, DataType::TYPE_STRING);
             return true;
         }
         return parent::bindValue($cell, $value);
     }
+
     public function array(): array
     {
         return [
@@ -40,6 +60,7 @@ class WargaTemplateExport extends StringValueBinder implements FromArray, WithHe
                 'Jakarta',
                 '1990-01-15',
                 'kawin',
+                'Islam',
                 'Jl. Contoh No. 123',
                 '08123456789',
                 '3201010101000001',
@@ -60,6 +81,7 @@ class WargaTemplateExport extends StringValueBinder implements FromArray, WithHe
                 'Bandung',
                 '1995-06-20',
                 'belum_kawin',
+                'Islam',
                 'Jl. Contoh No. 123',
                 '08234567890',
                 '3201010101000001',
@@ -79,24 +101,25 @@ class WargaTemplateExport extends StringValueBinder implements FromArray, WithHe
     public function headings(): array
     {
         return [
-            'NIK (16 digit)',
+            'NIK',
             'Nama Lengkap',
-            'Jenis Kelamin (L/P)',
+            'Jenis Kelamin',
             'Tempat Lahir',
-            'Tanggal Lahir (YYYY-MM-DD)',
-            'Status Kawin (belum_kawin/kawin/cerai_hidup/cerai_mati)',
+            'Tanggal Lahir',
+            'Status Kawin',
+            'Agama',
             'Alamat KTP',
             'No HP',
-            'No KK (16 digit)',
-            'Status Tinggal (tetap/kontrak)',
+            'No KK',
+            'Status Tinggal',
             'Pekerjaan',
-            'Status Pekerjaan (tetap/tidak_tetap/pengangguran)',
-            'Penghasilan (<500000/500000-1000000/1000000-2500000/>2500000)',
+            'Status Pekerjaan',
+            'Penghasilan',
             'Jumlah Tanggungan',
-            'Status Rumah (milik_sendiri/milik_orang_tua/sewa/dinas/menumpang)',
-            'Disabilitas (Ya/Tidak)',
-            'Janda/Duda (Ya/Tidak)',
-            'Kondisi Khusus (sehat/hamil/menyusui/sakit_kronis)',
+            'Status Rumah',
+            'Disabilitas',
+            'Janda/Duda',
+            'Kondisi Khusus',
         ];
     }
 
@@ -105,29 +128,30 @@ class WargaTemplateExport extends StringValueBinder implements FromArray, WithHe
         return [
             'A' => 20,  // NIK
             'B' => 25,  // Nama
-            'C' => 20,  // Jenis Kelamin
+            'C' => 15,  // Jenis Kelamin
             'D' => 15,  // Tempat Lahir
-            'E' => 28,  // Tanggal Lahir
-            'F' => 50,  // Status Kawin
-            'G' => 30,  // Alamat KTP
-            'H' => 15,  // No HP
-            'I' => 20,  // No KK
-            'J' => 28,  // Status Tinggal
-            'K' => 25,  // Pekerjaan
-            'L' => 50,  // Status Pekerjaan
-            'M' => 55,  // Penghasilan
-            'N' => 18,  // Tanggungan
-            'O' => 55,  // Status Rumah
-            'P' => 18,  // Disabilitas
-            'Q' => 20,  // Janda/Duda
-            'R' => 45,  // Kondisi Khusus
+            'E' => 15,  // Tanggal Lahir
+            'F' => 15,  // Status Kawin
+            'G' => 12,  // Agama
+            'H' => 30,  // Alamat KTP
+            'I' => 15,  // No HP
+            'J' => 20,  // No KK
+            'K' => 15,  // Status Tinggal
+            'L' => 25,  // Pekerjaan
+            'M' => 18,  // Status Pekerjaan
+            'N' => 22,  // Penghasilan
+            'O' => 18,  // Tanggungan
+            'P' => 18,  // Status Rumah
+            'Q' => 12,  // Disabilitas
+            'R' => 12,  // Janda/Duda
+            'S' => 15,  // Kondisi Khusus
         ];
     }
 
     public function styles(Worksheet $sheet)
     {
         // Header style
-        $sheet->getStyle('A1:R1')->applyFromArray([
+        $sheet->getStyle('A1:S1')->applyFromArray([
             'font' => [
                 'bold' => true,
                 'color' => ['rgb' => 'FFFFFF'],
@@ -150,7 +174,7 @@ class WargaTemplateExport extends StringValueBinder implements FromArray, WithHe
         ]);
 
         // Data rows style
-        $sheet->getStyle('A2:R3')->applyFromArray([
+        $sheet->getStyle('A2:S3')->applyFromArray([
             'fill' => [
                 'fillType' => Fill::FILL_SOLID,
                 'startColor' => ['rgb' => 'F3F4F6'],
@@ -167,7 +191,7 @@ class WargaTemplateExport extends StringValueBinder implements FromArray, WithHe
         ]);
 
         // Set row height for header
-        $sheet->getRowDimension(1)->setRowHeight(40);
+        $sheet->getRowDimension(1)->setRowHeight(30);
 
         return [];
     }
@@ -181,7 +205,136 @@ class WargaTemplateExport extends StringValueBinder implements FromArray, WithHe
     {
         return [
             'A' => NumberFormat::FORMAT_TEXT, // NIK sebagai teks
-            'I' => NumberFormat::FORMAT_TEXT, // No KK sebagai teks
+            'J' => NumberFormat::FORMAT_TEXT, // No KK sebagai teks
+        ];
+    }
+
+    public function registerEvents(): array
+    {
+        return [
+            AfterSheet::class => function (AfterSheet $event) {
+                $sheet = $event->sheet->getDelegate();
+                $maxRow = 1000; // Apply validation for up to 1000 rows
+
+                // Dropdown for Jenis Kelamin (Column C)
+                $this->setDropdownValidation($sheet, 'C', 2, $maxRow, '"L,P"', 'Jenis Kelamin', 'Pilih L (Laki-laki) atau P (Perempuan)');
+
+                // Dropdown for Status Kawin (Column F)
+                $this->setDropdownValidation($sheet, 'F', 2, $maxRow, '"belum_kawin,kawin,cerai_hidup,cerai_mati"', 'Status Kawin', 'Pilih status perkawinan');
+
+                // Dropdown for Agama (Column G)
+                $this->setDropdownValidation($sheet, 'G', 2, $maxRow, '"Islam,Kristen,Katolik,Hindu,Buddha,Konghucu"', 'Agama', 'Pilih agama');
+
+                // Dropdown for Status Tinggal (Column K)
+                $this->setDropdownValidation($sheet, 'K', 2, $maxRow, '"tetap,kontrak"', 'Status Tinggal', 'Pilih status tinggal');
+
+                // Dropdown for Status Pekerjaan (Column M)
+                $this->setDropdownValidation($sheet, 'M', 2, $maxRow, '"tetap,tidak_tetap,pengangguran"', 'Status Pekerjaan', 'Pilih status pekerjaan');
+
+                // Dropdown for Penghasilan (Column N)
+                $this->setDropdownValidation($sheet, 'N', 2, $maxRow, '"<500000,500000-1000000,1000000-2500000,>2500000"', 'Penghasilan', 'Pilih rentang penghasilan');
+
+                // Dropdown for Status Rumah (Column P)
+                $this->setDropdownValidation($sheet, 'P', 2, $maxRow, '"milik_sendiri,milik_orang_tua,sewa,dinas,menumpang"', 'Status Rumah', 'Pilih status kepemilikan rumah');
+
+                // Dropdown for Disabilitas (Column Q)
+                $this->setDropdownValidation($sheet, 'Q', 2, $maxRow, '"Ya,Tidak"', 'Disabilitas', 'Pilih Ya atau Tidak');
+
+                // Dropdown for Janda/Duda (Column R)
+                $this->setDropdownValidation($sheet, 'R', 2, $maxRow, '"Ya,Tidak"', 'Janda/Duda', 'Pilih Ya atau Tidak');
+
+                // Dropdown for Kondisi Khusus (Column S)
+                $this->setDropdownValidation($sheet, 'S', 2, $maxRow, '"sehat,hamil,menyusui,sakit_kronis"', 'Kondisi Khusus', 'Pilih kondisi kesehatan');
+
+                // Dropdown for No KK from Data KK sheet (Column J)
+                $kkCount = KartuKeluarga::count();
+                if ($kkCount > 0) {
+                    $this->setDropdownValidation($sheet, 'J', 2, $maxRow, "'Data KK'!\$A\$2:\$A\$" . ($kkCount + 1), 'No KK', 'Pilih No KK atau ketik manual', false);
+                }
+            },
+        ];
+    }
+
+    /**
+     * Set dropdown validation for a column range
+     */
+    private function setDropdownValidation(Worksheet $sheet, string $column, int $startRow, int $endRow, string $formula, string $title, string $prompt, bool $isInline = true): void
+    {
+        $validation = $sheet->getCell($column . $startRow)->getDataValidation();
+        $validation->setType(DataValidation::TYPE_LIST);
+        $validation->setErrorStyle(DataValidation::STYLE_INFORMATION);
+        $validation->setAllowBlank(true);
+        $validation->setShowInputMessage(true);
+        $validation->setShowErrorMessage(true);
+        $validation->setShowDropDown(true);
+        $validation->setErrorTitle('Input Error');
+        $validation->setError('Nilai tidak ada dalam daftar.');
+        $validation->setPromptTitle($title);
+        $validation->setPrompt($prompt);
+        $validation->setFormula1($formula);
+        $validation->setSqref($column . $startRow . ':' . $column . $endRow);
+    }
+}
+
+/**
+ * Sheet for KK Data reference
+ */
+class WargaTemplateKkSheet implements FromArray, WithHeadings, WithStyles, WithColumnWidths, WithTitle, WithColumnFormatting
+{
+    public function array(): array
+    {
+        $kkList = KartuKeluarga::select('no_kk', 'alamat')
+            ->orderBy('no_kk')
+            ->get()
+            ->map(function ($kk) {
+                return [$kk->no_kk, $kk->alamat];
+            })
+            ->toArray();
+
+        return $kkList;
+    }
+
+    public function headings(): array
+    {
+        return ['No KK', 'Alamat'];
+    }
+
+    public function columnWidths(): array
+    {
+        return [
+            'A' => 20,
+            'B' => 50,
+        ];
+    }
+
+    public function styles(Worksheet $sheet)
+    {
+        $sheet->getStyle('A1:B1')->applyFromArray([
+            'font' => [
+                'bold' => true,
+                'color' => ['rgb' => 'FFFFFF'],
+            ],
+            'fill' => [
+                'fillType' => Fill::FILL_SOLID,
+                'startColor' => ['rgb' => '10B981'],
+            ],
+            'alignment' => [
+                'horizontal' => Alignment::HORIZONTAL_CENTER,
+            ],
+        ]);
+
+        return [];
+    }
+
+    public function title(): string
+    {
+        return 'Data KK';
+    }
+
+    public function columnFormats(): array
+    {
+        return [
+            'A' => NumberFormat::FORMAT_TEXT,
         ];
     }
 }
