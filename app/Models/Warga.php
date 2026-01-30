@@ -55,6 +55,26 @@ class Warga extends Model
 
     protected $appends = ['nama_lengkap'];
 
+    /**
+     * Boot method untuk otomatis set is_kepala_keluarga berdasarkan hubungan_keluarga
+     */
+    protected static function boot()
+    {
+        parent::boot();
+
+        // Auto-set is_kepala_keluarga saat creating
+        static::creating(function ($warga) {
+            $warga->is_kepala_keluarga = $warga->hubungan_keluarga === 'kepala';
+        });
+
+        // Auto-set is_kepala_keluarga saat updating
+        static::updating(function ($warga) {
+            if ($warga->isDirty('hubungan_keluarga')) {
+                $warga->is_kepala_keluarga = $warga->hubungan_keluarga === 'kepala';
+            }
+        });
+    }
+
     // Accessor untuk nama lengkap (gabungan nama depan + belakang)
     public function getNamaLengkapAttribute(): string
     {

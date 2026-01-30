@@ -228,6 +228,7 @@ class WargaImport implements ToModel, WithHeadingRow, SkipsOnError
             'no_hp' => $noHp,
             'kartu_keluarga_id' => $kk?->id,
             'hubungan_keluarga' => $hubunganKeluarga,
+            'is_kepala_keluarga' => $hubunganKeluarga === 'kepala',
             'status_tinggal' => $statusTinggal,
             'pekerjaan' => $pekerjaan,
             'status_pekerjaan' => $statusPekerjaan,

@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Warga;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -66,7 +67,29 @@ class WargaUpdateRequest extends FormRequest
             'no_hp.regex' => 'Nomor HP hanya boleh berisi angka.',
             'kartu_keluarga_id.required' => 'Kartu Keluarga wajib dipilih.',
             'kartu_keluarga_id.exists' => 'Kartu Keluarga tidak valid.',
+            'hubungan_keluarga.unique_kepala' => 'KK ini sudah memiliki Kepala Keluarga.',
         ];
+    }
+
+    /**
+     * Validasi tambahan: cek duplikat kepala keluarga dalam satu KK
+     */
+    public function withValidator($validator): void
+    {
+        $validator->after(function ($validator) {
+            if ($this->hubungan_keluarga === 'kepala' && $this->kartu_keluarga_id) {
+                $wargaId = $this->route('warga')->id;
+
+                $existingKepala = Warga::where('kartu_keluarga_id', $this->kartu_keluarga_id)
+                    ->where('hubungan_keluarga', 'kepala')
+                    ->where('id', '!=', $wargaId)
+                    ->exists();
+
+                if ($existingKepala) {
+                    $validator->errors()->add('hubungan_keluarga', 'KK ini sudah memiliki Kepala Keluarga.');
+                }
+            }
+        });
     }
 
     protected function prepareForValidation(): void
