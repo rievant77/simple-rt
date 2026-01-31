@@ -10,6 +10,7 @@ use Maatwebsite\Excel\Concerns\SkipsOnError;
 use Maatwebsite\Excel\Concerns\SkipsErrors;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Log;
+use PhpOffice\PhpSpreadsheet\Shared\Date;
 
 class WargaImport implements ToModel, WithHeadingRow, SkipsOnError
 {
@@ -26,6 +27,60 @@ class WargaImport implements ToModel, WithHeadingRow, SkipsOnError
             }
         }
         return $default;
+    }
+
+    /**
+     * Parse date from various formats including Excel serial numbers
+     */
+    protected function parseDate($value, $default = '2000-01-01')
+    {
+        if (empty($value)) {
+            return Carbon::parse($default);
+        }
+
+        // If it's already a Carbon/DateTime instance
+        if ($value instanceof \DateTimeInterface) {
+            return Carbon::instance($value);
+        }
+
+        // If it's a numeric value (Excel serial date)
+        if (is_numeric($value)) {
+            try {
+                // Excel stores dates as number of days since 1899-12-30
+                return Carbon::instance(Date::excelToDateTimeObject($value));
+            } catch (\Exception $e) {
+                Log::warning("Failed to parse Excel date: {$value}, error: " . $e->getMessage());
+            }
+        }
+
+        // Try common date formats
+        $formats = [
+            'Y-m-d',
+            'd/m/Y',
+            'd-m-Y',
+            'Y/m/d',
+            'd/m/y',
+            'd-m-y',
+        ];
+
+        foreach ($formats as $format) {
+            try {
+                $parsed = Carbon::createFromFormat($format, $value);
+                if ($parsed !== false) {
+                    return $parsed;
+                }
+            } catch (\Exception $e) {
+                // Continue to next format
+            }
+        }
+
+        // Last resort: try Carbon's flexible parsing
+        try {
+            return Carbon::parse($value);
+        } catch (\Exception $e) {
+            Log::warning("Failed to parse date: {$value}, using default: {$default}");
+            return Carbon::parse($default);
+        }
     }
 
     public function model(array $row)
@@ -99,13 +154,10 @@ class WargaImport implements ToModel, WithHeadingRow, SkipsOnError
             'tanggal_lahir',
             'tanggal_lahir_yyyy_mm_dd',
             4
-        ], '2000-01-01');
+        ], null);
 
-        try {
-            $tanggalLahir = Carbon::parse($tanggalLahirRaw);
-        } catch (\Exception $e) {
-            $tanggalLahir = Carbon::parse('2000-01-01');
-        }
+        $tanggalLahir = $this->parseDate($tanggalLahirRaw);
+        Log::info("Warga Import: Tanggal lahir raw: {$tanggalLahirRaw}, parsed: " . ($tanggalLahir ? $tanggalLahir->format('Y-m-d') : 'null'));
 
         // Get status kawin
         $statusKawinRaw = $this->getValue($row, [

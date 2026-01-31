@@ -11,24 +11,27 @@
 @endsection
 
 @php
-    $currentSort = request('sort', 'no_kk');
+    $currentSort = request('sort', 'kepala_keluarga');
     $currentOrder = request('order', 'asc');
 
     function kkSortUrl($field) {
         $params = request()->all();
         $params['sort'] = $field;
-        $params['order'] = (request('sort') === $field && request('order', 'asc') === 'asc') ? 'desc' : 'asc';
+        $params['order'] = (request('sort', 'kepala_keluarga') === $field && request('order', 'asc') === 'asc') ? 'desc' : 'asc';
         return request()->url() . '?' . http_build_query($params);
     }
 
     function kkSortIcon($field) {
-        if (request('sort') !== $field && !($field === 'no_kk' && !request('sort'))) return '<i class="fas fa-sort text-gray-300 ml-1"></i>';
-        if (request('sort') === $field || ($field === 'no_kk' && !request('sort'))) {
-            return request('order', 'asc') === 'asc'
-                ? '<i class="fas fa-sort-up text-blue-600 ml-1"></i>'
-                : '<i class="fas fa-sort-down text-blue-600 ml-1"></i>';
+        $currentSort = request('sort', 'kepala_keluarga');
+        $currentOrder = request('order', 'asc');
+
+        if ($currentSort !== $field) {
+            return '<i class="fas fa-sort text-gray-300 ml-1"></i>';
         }
-        return '<i class="fas fa-sort text-gray-300 ml-1"></i>';
+
+        return $currentOrder === 'asc'
+            ? '<i class="fas fa-sort-up text-blue-600 ml-1"></i>'
+            : '<i class="fas fa-sort-down text-blue-600 ml-1"></i>';
     }
 @endphp
 
@@ -204,7 +207,11 @@
                             No. KK {!! kkSortIcon('no_kk') !!}
                         </a>
                     </th>
-                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Kepala Keluarga</th>
+                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                        <a href="{{ kkSortUrl('kepala_keluarga') }}" class="flex items-center hover:text-blue-600">
+                            Kepala Keluarga {!! kkSortIcon('kepala_keluarga') !!}
+                        </a>
+                    </th>
                     <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">
                         <a href="{{ kkSortUrl('alamat') }}" class="flex items-center hover:text-blue-600">
                             Alamat {!! kkSortIcon('alamat') !!}

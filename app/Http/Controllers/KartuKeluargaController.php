@@ -55,14 +55,32 @@ class KartuKeluargaController extends Controller
             });
         }
 
-        $sort = $request->get('sort', 'no_kk');
+        $sort = $request->get('sort', 'kepala_keluarga');
         $order = $request->get('order', 'asc');
-        $allowedSorts = ['no_kk', 'alamat', 'rt', 'rw', 'created_at'];
+        $allowedSorts = ['no_kk', 'alamat', 'rt', 'rw', 'created_at', 'kepala_keluarga'];
 
         if (in_array($sort, $allowedSorts)) {
-            $query->orderBy($sort, $order);
+            if ($sort === 'kepala_keluarga') {
+                // Sort by kepala keluarga name using subquery
+                $query->leftJoin('warga', function ($join) {
+                    $join->on('kartu_keluarga.id', '=', 'warga.kartu_keluarga_id')
+                         ->where('warga.is_kepala_keluarga', '=', true);
+                })
+                ->select('kartu_keluarga.*')
+                ->orderBy('warga.nama_depan', $order)
+                ->orderBy('warga.nama_belakang', $order);
+            } else {
+                $query->orderBy($sort, $order);
+            }
         } else {
-            $query->orderBy('no_kk', 'asc');
+            // Default: sort by kepala keluarga name
+            $query->leftJoin('warga', function ($join) {
+                $join->on('kartu_keluarga.id', '=', 'warga.kartu_keluarga_id')
+                     ->where('warga.is_kepala_keluarga', '=', true);
+            })
+            ->select('kartu_keluarga.*')
+            ->orderBy('warga.nama_depan', 'asc')
+            ->orderBy('warga.nama_belakang', 'asc');
         }
 
         $perPage = $request->get('per_page', 15);

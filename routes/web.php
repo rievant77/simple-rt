@@ -74,6 +74,7 @@ Route::middleware(['auth', 'verified', 'sanitize', 'throttle.form'])->group(func
     });
     Route::middleware(['permission:view_warga'])->group(function () {
         Route::get('warga', [WargaController::class, 'index'])->name('warga.index');
+        Route::get('warga/check-nik', [WargaController::class, 'checkNik'])->name('warga.check-nik');
         Route::get('warga/{warga}', [WargaController::class, 'show'])->name('warga.show');
     });
 

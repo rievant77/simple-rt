@@ -273,4 +273,31 @@ class WargaController extends Controller
             return back()->with('error', 'Terjadi kesalahan saat mengekspor data ke PDF.');
         }
     }
+
+    /**
+     * Check if NIK already exists (for real-time validation)
+     */
+    public function checkNik(Request $request)
+    {
+        $nik = $request->get('nik');
+        $excludeId = $request->get('exclude_id'); // For edit form, exclude current warga
+
+        if (!$nik || strlen($nik) !== 16) {
+            return response()->json(['exists' => false, 'valid' => false]);
+        }
+
+        $query = Warga::where('nik', $nik);
+
+        if ($excludeId) {
+            $query->where('id', '!=', $excludeId);
+        }
+
+        $exists = $query->exists();
+
+        return response()->json([
+            'exists' => $exists,
+            'valid' => true,
+            'message' => $exists ? 'NIK sudah terdaftar di sistem.' : null
+        ]);
+    }
 }

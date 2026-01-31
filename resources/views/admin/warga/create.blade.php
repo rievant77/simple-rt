@@ -320,3 +320,108 @@
         </div>
     </form>
 @endsection
+
+@push('scripts')
+<script>
+    // Auto Title Case - capitalize first letter of each word
+    function toTitleCase(str) {
+        return str.toLowerCase().replace(/(?:^|\s)\S/g, function(char) {
+            return char.toUpperCase();
+        });
+    }
+
+    // Debounce function to delay API calls
+    function debounce(func, wait) {
+        let timeout;
+        return function executedFunction(...args) {
+            const later = () => {
+                clearTimeout(timeout);
+                func(...args);
+            };
+            clearTimeout(timeout);
+            timeout = setTimeout(later, wait);
+        };
+    }
+
+    // Apply auto title case to specific inputs
+    document.addEventListener('DOMContentLoaded', function() {
+        const titleCaseFields = [
+            'input[name="nama_depan"]',
+            'input[name="nama_belakang"]',
+            'input[name="nama_alias"]',
+            'input[name="tempat_lahir"]',
+            'textarea[name="alamat"]'
+        ];
+
+        titleCaseFields.forEach(function(selector) {
+            const element = document.querySelector(selector);
+            if (element) {
+                element.addEventListener('input', function(e) {
+                    const start = this.selectionStart;
+                    const end = this.selectionEnd;
+                    this.value = toTitleCase(this.value);
+                    this.setSelectionRange(start, end);
+                });
+            }
+        });
+
+        // NIK Validation
+        const nikInput = document.querySelector('input[name="nik"]');
+        if (nikInput) {
+            // Create feedback element
+            const feedbackEl = document.createElement('p');
+            feedbackEl.className = 'text-xs mt-1 hidden';
+            feedbackEl.id = 'nik-feedback';
+            nikInput.parentNode.appendChild(feedbackEl);
+
+            // Create loading indicator
+            const loadingEl = document.createElement('span');
+            loadingEl.className = 'absolute right-3 top-1/2 transform -translate-y-1/2 hidden';
+            loadingEl.id = 'nik-loading';
+            loadingEl.innerHTML = '<i class="fas fa-spinner fa-spin text-gray-400"></i>';
+            nikInput.parentNode.style.position = 'relative';
+            nikInput.parentNode.appendChild(loadingEl);
+
+            const checkNik = debounce(function(nik) {
+                if (nik.length !== 16) {
+                    feedbackEl.classList.add('hidden');
+                    nikInput.classList.remove('border-red-500', 'border-green-500');
+                    nikInput.classList.add('border-gray-300');
+                    return;
+                }
+
+                loadingEl.classList.remove('hidden');
+
+                fetch(`{{ route('warga.check-nik') }}?nik=${nik}`)
+                    .then(response => response.json())
+                    .then(data => {
+                        loadingEl.classList.add('hidden');
+                        feedbackEl.classList.remove('hidden');
+
+                        if (data.exists) {
+                            nikInput.classList.remove('border-gray-300', 'border-green-500');
+                            nikInput.classList.add('border-red-500');
+                            feedbackEl.className = 'text-xs mt-1 text-red-500';
+                            feedbackEl.innerHTML = '<i class="fas fa-exclamation-circle mr-1"></i>' + data.message;
+                        } else if (data.valid) {
+                            nikInput.classList.remove('border-gray-300', 'border-red-500');
+                            nikInput.classList.add('border-green-500');
+                            feedbackEl.className = 'text-xs mt-1 text-green-500';
+                            feedbackEl.innerHTML = '<i class="fas fa-check-circle mr-1"></i>NIK tersedia';
+                        }
+                    })
+                    .catch(error => {
+                        loadingEl.classList.add('hidden');
+                        console.error('Error checking NIK:', error);
+                    });
+            }, 500);
+
+            nikInput.addEventListener('input', function(e) {
+                // Only allow numbers
+                this.value = this.value.replace(/[^0-9]/g, '');
+                checkNik(this.value);
+            });
+        }
+    });
+</script>
+@endpush
