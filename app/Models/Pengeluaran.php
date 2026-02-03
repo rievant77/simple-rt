@@ -15,6 +15,7 @@ class Pengeluaran extends Model
         'keterangan',
         'nominal',
         'kategori',
+        'sumber_dana',
         'bukti_foto',
         'user_id',
     ];
@@ -27,5 +28,27 @@ class Pengeluaran extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    /**
+     * Get the source label for display
+     */
+    public function getSumberDanaLabelAttribute(): string
+    {
+        if (!$this->sumber_dana) {
+            return 'Kas Umum';
+        }
+
+        if ($this->sumber_dana === 'denda_ronda') {
+            return 'Denda Ronda';
+        }
+
+        if (str_starts_with($this->sumber_dana, 'iuran_')) {
+            $jenisId = (int) str_replace('iuran_', '', $this->sumber_dana);
+            $jenis = JenisIuran::find($jenisId);
+            return $jenis ? $jenis->nama : 'Iuran';
+        }
+
+        return 'Kas Umum';
     }
 }

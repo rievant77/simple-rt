@@ -244,6 +244,10 @@
                             <span><i class="far fa-calendar-alt mr-1"></i> {{ $item->tanggal->format('d M Y') }}</span>
                             <span>&bull;</span>
                             <span class="px-2 py-0.5 rounded-full bg-gray-100 text-gray-600 text-xs">{{ $item->kategori }}</span>
+                            @if($item->sumber_dana)
+                            <span>&bull;</span>
+                            <span class="px-2 py-0.5 rounded-full bg-purple-100 text-purple-700 text-xs">{{ $item->sumber_dana_label }}</span>
+                            @endif
                         </div>
                         @if($item->keterangan)
                             <p class="text-sm text-gray-600 mt-2 line-clamp-1">{{ $item->keterangan }}</p>

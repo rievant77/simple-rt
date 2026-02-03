@@ -17,6 +17,7 @@ class PengeluaranStoreRequest extends FormRequest
             'judul' => 'required|string|max:255',
             'keterangan' => 'nullable|string|max:1000',
             'kategori' => 'required|string|max:100',
+            'sumber_dana' => 'required|string|max:50',
             'nominal' => 'required|numeric|min:0',
             'tanggal' => 'required|date',
             'bukti_foto' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048',
@@ -28,6 +29,7 @@ class PengeluaranStoreRequest extends FormRequest
         return [
             'judul.required' => 'Judul pengeluaran wajib diisi.',
             'kategori.required' => 'Kategori wajib dipilih.',
+            'sumber_dana.required' => 'Sumber dana wajib dipilih.',
             'nominal.required' => 'Nominal wajib diisi.',
             'nominal.min' => 'Nominal tidak boleh negatif.',
             'tanggal.required' => 'Tanggal wajib diisi.',

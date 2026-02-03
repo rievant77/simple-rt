@@ -48,11 +48,15 @@
             </span>
             <span class="flex items-center">
                 <span class="w-3 h-3 rounded-full bg-yellow-500 mr-2"></span>
-                <strong>Izin</strong> - Ada keperluan (tidak kena denda)
+                <strong>Izin</strong> - Ada keperluan (KENA DENDA)
             </span>
             <span class="flex items-center">
                 <span class="w-3 h-3 rounded-full bg-blue-500 mr-2"></span>
                 <strong>Sakit</strong> - Berhalangan sakit (tidak kena denda)
+            </span>
+            <span class="flex items-center">
+                <span class="w-3 h-3 rounded-full bg-purple-500 mr-2"></span>
+                <strong>Pindah</strong> - Pindah jadwal ke hari lain (tidak kena denda)
             </span>
         </div>
     </div>
@@ -81,6 +85,10 @@
                                 <th class="px-4 py-3 text-xs font-semibold text-gray-500 uppercase text-center">
                                     <span class="text-blue-600">Sakit</span>
                                 </th>
+                                <th class="px-4 py-3 text-xs font-semibold text-gray-500 uppercase text-center">
+                                    <span class="text-purple-600">Pindah</span>
+                                </th>
+                                <th class="px-4 py-3 text-xs font-semibold text-gray-500 uppercase">Pindah Ke</th>
                                 <th class="px-4 py-3 text-xs font-semibold text-gray-500 uppercase">Keterangan</th>
                             </tr>
                         </thead>
@@ -104,22 +112,45 @@
                                     <td class="px-4 py-3 text-center">
                                         <input type="radio" name="kehadiran[{{ $index }}][status]" value="hadir"
                                             {{ $currentStatus === 'hadir' ? 'checked' : '' }}
-                                            class="w-4 h-4 text-green-600 border-gray-300 focus:ring-green-500">
+                                            class="w-4 h-4 text-green-600 border-gray-300 focus:ring-green-500"
+                                            onchange="togglePindahDate({{ $index }})">
                                     </td>
                                     <td class="px-4 py-3 text-center">
                                         <input type="radio" name="kehadiran[{{ $index }}][status]" value="alpa"
                                             {{ $currentStatus === 'alpa' ? 'checked' : '' }}
-                                            class="w-4 h-4 text-red-600 border-gray-300 focus:ring-red-500">
+                                            class="w-4 h-4 text-red-600 border-gray-300 focus:ring-red-500"
+                                            onchange="togglePindahDate({{ $index }})">
                                     </td>
                                     <td class="px-4 py-3 text-center">
                                         <input type="radio" name="kehadiran[{{ $index }}][status]" value="izin"
                                             {{ $currentStatus === 'izin' ? 'checked' : '' }}
-                                            class="w-4 h-4 text-yellow-600 border-gray-300 focus:ring-yellow-500">
+                                            class="w-4 h-4 text-yellow-600 border-gray-300 focus:ring-yellow-500"
+                                            onchange="togglePindahDate({{ $index }})">
                                     </td>
                                     <td class="px-4 py-3 text-center">
                                         <input type="radio" name="kehadiran[{{ $index }}][status]" value="sakit"
                                             {{ $currentStatus === 'sakit' ? 'checked' : '' }}
-                                            class="w-4 h-4 text-blue-600 border-gray-300 focus:ring-blue-500">
+                                            class="w-4 h-4 text-blue-600 border-gray-300 focus:ring-blue-500"
+                                            onchange="togglePindahDate({{ $index }})">
+                                    </td>
+                                    <td class="px-4 py-3 text-center">
+                                        <input type="radio" name="kehadiran[{{ $index }}][status]" value="pindah"
+                                            {{ $currentStatus === 'pindah' ? 'checked' : '' }}
+                                            class="w-4 h-4 text-purple-600 border-gray-300 focus:ring-purple-500"
+                                            onchange="togglePindahDate({{ $index }})">
+                                    </td>
+                                    <td class="px-4 py-3">
+                                        <input type="date" name="kehadiran[{{ $index }}][pindah_ke_tanggal]"
+                                            id="pindah_date_{{ $index }}"
+                                            value="{{ $existingKehadiran?->pindah_ke_tanggal?->format('Y-m-d') }}"
+                                            min="{{ now()->addDay()->format('Y-m-d') }}"
+                                            class="w-full px-2 py-1 text-sm border border-gray-300 rounded focus:ring-2 focus:ring-purple-500 disabled:bg-gray-100 disabled:cursor-not-allowed"
+                                            {{ $currentStatus !== 'pindah' ? 'disabled' : '' }}>
+                                        @if($currentStatus === 'pindah' && $existingKehadiran?->status_pengganti)
+                                            <span class="text-xs {{ $existingKehadiran->status_pengganti === 'selesai' ? 'text-green-600' : 'text-orange-600' }}">
+                                                {{ $existingKehadiran->status_pengganti_label }}
+                                            </span>
+                                        @endif
                                     </td>
                                     <td class="px-4 py-3">
                                         <input type="text" name="kehadiran[{{ $index }}][keterangan]"
@@ -155,3 +186,30 @@
         </div>
     @endif
 @endsection
+
+@push('scripts')
+<script>
+    function togglePindahDate(index) {
+        const statusRadios = document.querySelectorAll(`input[name="kehadiran[${index}][status]"]`);
+        const dateInput = document.getElementById(`pindah_date_${index}`);
+
+        if (!dateInput) return;
+
+        let selectedStatus = '';
+        statusRadios.forEach(radio => {
+            if (radio.checked) {
+                selectedStatus = radio.value;
+            }
+        });
+
+        if (selectedStatus === 'pindah') {
+            dateInput.disabled = false;
+            dateInput.required = true;
+        } else {
+            dateInput.disabled = true;
+            dateInput.required = false;
+            dateInput.value = '';
+        }
+    }
+</script>
+@endpush

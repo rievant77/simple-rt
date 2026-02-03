@@ -16,11 +16,14 @@ class KehadiranRonda extends Model
         'status',
         'waktu_hadir',
         'keterangan',
+        'pindah_ke_tanggal',
+        'status_pengganti',
     ];
 
     protected $casts = [
         'tanggal' => 'date',
         'waktu_hadir' => 'datetime',
+        'pindah_ke_tanggal' => 'date',
     ];
 
     public function anggotaRonda(): BelongsTo
@@ -41,6 +44,7 @@ class KehadiranRonda extends Model
             'alpa' => 'Alpa',
             'izin' => 'Izin',
             'sakit' => 'Sakit',
+            'pindah' => 'Pindah Jadwal',
             default => '-',
         };
     }
@@ -53,7 +57,24 @@ class KehadiranRonda extends Model
             'alpa' => 'red',
             'izin' => 'yellow',
             'sakit' => 'blue',
+            'pindah' => 'purple',
             default => 'gray',
+        };
+    }
+
+    // Helper: Check if ronda pengganti has been completed
+    public function isPindahSelesai(): bool
+    {
+        return $this->status === 'pindah' && $this->status_pengganti === 'selesai';
+    }
+
+    // Helper: Get status pengganti label
+    public function getStatusPenggantiLabelAttribute(): string
+    {
+        return match ($this->status_pengganti) {
+            'belum' => 'Belum Dilaksanakan',
+            'selesai' => 'Sudah Dilaksanakan',
+            default => '-',
         };
     }
 }

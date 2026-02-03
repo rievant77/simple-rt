@@ -8,7 +8,7 @@ class JadwalRondaStoreRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user()->canManageWarga();
+        return $this->user()->canManageRonda();
     }
 
     public function rules(): array

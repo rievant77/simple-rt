@@ -27,7 +27,7 @@
             </select>
         </form>
 
-        @if (Auth::user()->canManageWarga())
+        @if (Auth::user()->canManageRonda())
             <a href="{{ route('ronda.create') }}"
                 class="inline-flex items-center px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition">
                 <i class="fas fa-plus mr-2"></i>
@@ -96,7 +96,7 @@
                                         class="p-2 text-red-600 hover:text-red-700" title="Cetak PDF">
                                         <i class="fas fa-file-pdf"></i>
                                     </a>
-                                    @if (Auth::user()->canManageWarga())
+                                    @if (Auth::user()->canManageRonda())
                                         <a href="{{ route('ronda.edit', $item) }}"
                                             class="p-2 text-yellow-600 hover:text-yellow-700" title="Edit">
                                             <i class="fas fa-edit"></i>

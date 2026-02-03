@@ -104,6 +104,11 @@ class User extends Authenticatable
         return $this->hasPermission('view_surat') || $this->hasPermission('manage_surat');
     }
 
+    public function canViewRonda(): bool
+    {
+        return $this->hasPermission('view_ronda') || $this->hasPermission('manage_ronda');
+    }
+
     // Manage Permission Helpers (Full CRUD access)
     public function canManageWarga(): bool
     {
@@ -118,6 +123,11 @@ class User extends Authenticatable
     public function canManageSurat(): bool
     {
         return $this->hasPermission('manage_surat');
+    }
+
+    public function canManageRonda(): bool
+    {
+        return $this->hasPermission('manage_ronda');
     }
 
     public function canApproveSurat(): bool

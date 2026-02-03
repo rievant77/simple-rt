@@ -15,6 +15,7 @@ class DendaRonda extends Model
         'nominal',
         'status',
         'metode_bayar',
+        'penggunaan',
         'tanggal_bayar',
         'keterangan',
     ];
@@ -50,5 +51,21 @@ class DendaRonda extends Model
     public function getStatusColorAttribute(): string
     {
         return $this->status === 'lunas' ? 'green' : 'red';
+    }
+
+    // Helper: Check if penggunaan is kas
+    public function isForKas(): bool
+    {
+        return $this->penggunaan === 'kas';
+    }
+
+    // Helper: Get penggunaan label
+    public function getPenggunaanLabelAttribute(): string
+    {
+        return match ($this->penggunaan) {
+            'kas' => 'Masuk Kas',
+            'kebutuhan_ronda' => 'Kebutuhan Ronda',
+            default => '-',
+        };
     }
 }

@@ -38,6 +38,25 @@
                 </select>
             </div>
 
+            <!-- Sumber Dana -->
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Sumber Dana <span class="text-red-500">*</span></label>
+                <select name="sumber_dana" required class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                    <option value="">-- Pilih Sumber Dana --</option>
+                    <optgroup label="Iuran">
+                        @foreach(\App\Models\JenisIuran::where('is_active', true)->orderBy('nama')->get() as $jenis)
+                            <option value="iuran_{{ $jenis->id }}" {{ old('sumber_dana', $pengeluaran->sumber_dana) === 'iuran_' . $jenis->id ? 'selected' : '' }}>
+                                {{ $jenis->nama }}
+                            </option>
+                        @endforeach
+                    </optgroup>
+                    <optgroup label="Lainnya">
+                        <option value="denda_ronda" {{ old('sumber_dana', $pengeluaran->sumber_dana) === 'denda_ronda' ? 'selected' : '' }}>Denda Ronda</option>
+                    </optgroup>
+                </select>
+                <p class="mt-1 text-xs text-gray-500">Pilih dari mana saldo akan diambil untuk pengeluaran ini</p>
+            </div>
+
             <!-- Nominal & Tanggal -->
             <div class="grid grid-cols-2 gap-4">
                 <div>

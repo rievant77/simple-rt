@@ -59,7 +59,8 @@ class KehadiranRondaController extends Controller
             'tanggal' => 'required|date',
             'kehadiran' => 'required|array',
             'kehadiran.*.anggota_id' => 'required|exists:anggota_ronda,id',
-            'kehadiran.*.status' => 'required|in:hadir,alpa,izin,sakit',
+            'kehadiran.*.status' => 'required|in:hadir,alpa,izin,sakit,pindah',
+            'kehadiran.*.pindah_ke_tanggal' => 'nullable|date|after:today|required_if:kehadiran.*.status,pindah',
         ]);
 
         try {
@@ -71,21 +72,34 @@ class KehadiranRondaController extends Controller
             foreach ($request->kehadiran as $data) {
                 $anggotaRonda = AnggotaRonda::find($data['anggota_id']);
 
+                // Prepare kehadiran data
+                $kehadiranData = [
+                    'status' => $data['status'],
+                    'waktu_hadir' => $data['status'] === 'hadir' ? now() : null,
+                    'keterangan' => $data['keterangan'] ?? null,
+                ];
+
+                // Handle pindah jadwal
+                if ($data['status'] === 'pindah') {
+                    $kehadiranData['pindah_ke_tanggal'] = $data['pindah_ke_tanggal'] ?? null;
+                    $kehadiranData['status_pengganti'] = 'belum';
+                } else {
+                    // Reset pindah fields if status is not pindah
+                    $kehadiranData['pindah_ke_tanggal'] = null;
+                    $kehadiranData['status_pengganti'] = null;
+                }
+
                 // Update or create kehadiran
                 $kehadiran = KehadiranRonda::updateOrCreate(
                     [
                         'anggota_ronda_id' => $data['anggota_id'],
                         'tanggal' => $tanggal,
                     ],
-                    [
-                        'status' => $data['status'],
-                        'waktu_hadir' => $data['status'] === 'hadir' ? now() : null,
-                        'keterangan' => $data['keterangan'] ?? null,
-                    ]
+                    $kehadiranData
                 );
 
-                // Auto-create denda ONLY if alpa (tanpa keterangan)
-                if ($data['status'] === 'alpa') {
+                // Auto-create denda if alpa or izin (tidak hadir dan tidak pindah jadwal)
+                if (in_array($data['status'], ['alpa', 'izin'])) {
                     DendaRonda::firstOrCreate(
                         ['kehadiran_ronda_id' => $kehadiran->id],
                         [
@@ -95,7 +109,7 @@ class KehadiranRondaController extends Controller
                         ]
                     );
                 } else {
-                    // Remove denda if status changed
+                    // Remove denda if status changed to hadir, sakit, or pindah
                     DendaRonda::where('kehadiran_ronda_id', $kehadiran->id)->delete();
                 }
             }
@@ -128,5 +142,39 @@ class KehadiranRondaController extends Controller
         ];
 
         return $dayMap[$tanggal->dayOfWeek];
+    }
+
+    /**
+     * Mark pindah jadwal (replacement duty) as completed
+     */
+    public function selesaikanPindah(KehadiranRonda $kehadiran)
+    {
+        if ($kehadiran->status !== 'pindah') {
+            return back()->with('error', 'Status kehadiran bukan pindah jadwal.');
+        }
+
+        $kehadiran->update(['status_pengganti' => 'selesai']);
+
+        ActivityLog::log('kehadiran', "Menandai pindah jadwal selesai untuk tanggal {$kehadiran->tanggal->format('d/m/Y')}", $kehadiran->anggotaRonda->warga);
+
+        return back()->with('success', 'Pindah jadwal berhasil ditandai selesai.');
+    }
+
+    /**
+     * Get list of pending pindah jadwal (replacement duties)
+     */
+    public function daftarPindah(Request $request)
+    {
+        $query = KehadiranRonda::where('status', 'pindah')
+            ->with(['anggotaRonda.warga', 'anggotaRonda.jadwalRonda'])
+            ->orderBy('pindah_ke_tanggal');
+
+        if ($request->filled('status_pengganti')) {
+            $query->where('status_pengganti', $request->status_pengganti);
+        }
+
+        $pindahList = $query->paginate(20);
+
+        return view('admin.ronda.daftar-pindah', compact('pindahList'));
     }
 }

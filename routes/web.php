@@ -158,27 +158,29 @@ Route::middleware(['auth', 'verified', 'sanitize', 'throttle.form'])->group(func
     });
 
     // Jadwal Ronda routes
-    Route::middleware(['permission:manage_warga'])->group(function () {
+    Route::middleware(['permission:manage_ronda'])->group(function () {
         Route::get('ronda/create', [\App\Http\Controllers\JadwalRondaController::class, 'create'])->name('ronda.create');
         Route::post('ronda', [\App\Http\Controllers\JadwalRondaController::class, 'store'])->name('ronda.store');
         Route::get('ronda/{ronda}/edit', [\App\Http\Controllers\JadwalRondaController::class, 'edit'])->name('ronda.edit');
         Route::put('ronda/{ronda}', [\App\Http\Controllers\JadwalRondaController::class, 'update'])->name('ronda.update');
         Route::delete('ronda/{ronda}', [\App\Http\Controllers\JadwalRondaController::class, 'destroy'])->name('ronda.destroy');
         Route::post('ronda/{ronda}/kehadiran', [\App\Http\Controllers\KehadiranRondaController::class, 'store'])->name('ronda.kehadiran.store');
+        Route::post('ronda/pindah/{kehadiran}/selesai', [\App\Http\Controllers\KehadiranRondaController::class, 'selesaikanPindah'])->name('ronda.pindah.selesai');
     });
-    Route::middleware(['permission:view_warga'])->group(function () {
+    Route::middleware(['permission:view_ronda'])->group(function () {
         Route::get('ronda', [\App\Http\Controllers\JadwalRondaController::class, 'index'])->name('ronda.index');
+        Route::get('ronda/pindah', [\App\Http\Controllers\KehadiranRondaController::class, 'daftarPindah'])->name('ronda.pindah.index');
         Route::get('ronda/{ronda}', [\App\Http\Controllers\JadwalRondaController::class, 'show'])->name('ronda.show');
         Route::get('ronda/{ronda}/print', [\App\Http\Controllers\JadwalRondaController::class, 'print'])->name('ronda.print');
         Route::get('ronda/{ronda}/kehadiran', [\App\Http\Controllers\KehadiranRondaController::class, 'index'])->name('ronda.kehadiran');
     });
 
     // Denda Ronda routes
-    Route::middleware(['permission:manage_warga'])->group(function () {
+    Route::middleware(['permission:manage_ronda'])->group(function () {
         Route::put('denda-ronda/{denda}', [\App\Http\Controllers\DendaRondaController::class, 'update'])->name('denda-ronda.update');
         Route::post('denda-ronda/bayar-massal', [\App\Http\Controllers\DendaRondaController::class, 'bayarMassal'])->name('denda-ronda.bayar-massal');
     });
-    Route::middleware(['permission:view_warga'])->group(function () {
+    Route::middleware(['permission:view_ronda'])->group(function () {
         Route::get('denda-ronda', [\App\Http\Controllers\DendaRondaController::class, 'index'])->name('denda-ronda.index');
     });
 
@@ -222,6 +224,8 @@ Route::middleware(['auth', 'verified', 'sanitize', 'throttle.form'])->group(func
     // Kas routes (view only)
     Route::middleware(['permission:view_keuangan'])->group(function () {
         Route::get('/kas', [KasController::class, 'index'])->name('kas.index');
+        Route::get('/kas/export', [KasController::class, 'export'])->name('kas.export');
+        Route::get('/kas/export-pdf', [KasController::class, 'exportPdf'])->name('kas.exportPdf');
     });
 
     // Kas Kegiatan routes

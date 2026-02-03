@@ -13,7 +13,7 @@
 @endsection
 
 @section('content')
-    <form action="{{ route('ronda.update', $ronda) }}" method="POST" class="space-y-6" x-data="jadwalRonda()">
+    <form action="{{ route('ronda.update', $ronda) }}" method="POST" class="space-y-6">
         @csrf
         @method('PUT')
 
@@ -93,25 +93,38 @@
                         <h4 class="font-semibold text-gray-800 mb-3 text-center bg-gray-100 py-2 rounded">
                             {{ \App\Models\JadwalRonda::labelHariMalam($hari) }}
                         </h4>
-                        <div>
-                            <template x-for="(item, index) in anggota['{{ $hari }}']" :key="index">
-                                <div class="flex items-center space-x-2 mb-2">
-                                    <span class="text-xs text-gray-500 w-4" x-text="index + 1"></span>
-                                    <select :name="'anggota[{{ $hari }}][' + index + ']'" x-model="item.warga_id"
-                                        class="flex-1 px-2 py-1 text-sm border border-gray-300 rounded focus:ring-2 focus:ring-blue-500">
-                                        <option value="">-- Pilih --</option>
+                        <div id="container-{{ $hari }}">
+                            @if(isset($existingAnggota[$hari]) && count($existingAnggota[$hari]) > 0)
+                                @foreach($existingAnggota[$hari] as $index => $anggota)
+                                    <div class="anggota-row flex items-center space-x-2 mb-2">
+                                        <span class="text-xs text-gray-500 w-4">{{ $index + 1 }}</span>
+                                        <select name="anggota[{{ $hari }}][]" class="select2-warga flex-1">
+                                            <option value="">-- Pilih Warga --</option>
+                                            @foreach($warga as $w)
+                                                <option value="{{ $w->id }}" {{ $anggota->warga_id == $w->id ? 'selected' : '' }}>{{ $w->nama_lengkap }}{{ $w->nama_alias ? " ({$w->nama_alias})" : '' }}</option>
+                                            @endforeach
+                                        </select>
+                                        <button type="button" onclick="removeAnggota(this)" class="text-red-500 hover:text-red-700 p-1">
+                                            <i class="fas fa-times text-xs"></i>
+                                        </button>
+                                    </div>
+                                @endforeach
+                            @else
+                                <div class="anggota-row flex items-center space-x-2 mb-2">
+                                    <span class="text-xs text-gray-500 w-4">1</span>
+                                    <select name="anggota[{{ $hari }}][]" class="select2-warga flex-1">
+                                        <option value="">-- Pilih Warga --</option>
                                         @foreach($warga as $w)
                                             <option value="{{ $w->id }}">{{ $w->nama_lengkap }}{{ $w->nama_alias ? " ({$w->nama_alias})" : '' }}</option>
                                         @endforeach
                                     </select>
-                                    <button type="button" @click="removeAnggota('{{ $hari }}', index)"
-                                        class="text-red-500 hover:text-red-700 p-1">
+                                    <button type="button" onclick="removeAnggota(this)" class="text-red-500 hover:text-red-700 p-1">
                                         <i class="fas fa-times text-xs"></i>
                                     </button>
                                 </div>
-                            </template>
+                            @endif
                         </div>
-                        <button type="button" @click="addAnggota('{{ $hari }}')"
+                        <button type="button" onclick="addAnggota('{{ $hari }}')"
                             class="mt-2 w-full text-sm text-blue-600 hover:text-blue-800 py-1 border border-dashed border-blue-300 rounded hover:bg-blue-50">
                             <i class="fas fa-plus mr-1"></i> Tambah
                         </button>
@@ -132,31 +145,72 @@
         </div>
     </form>
 
+    @push('scripts')
     <script>
-        function jadwalRonda() {
-            return {
-                anggota: {
-                    @foreach($hariList as $hari)
-                    '{{ $hari }}': [
-                        @if(isset($existingAnggota[$hari]) && count($existingAnggota[$hari]) > 0)
-                            @foreach($existingAnggota[$hari] as $a)
-                            { warga_id: '{{ $a->warga_id }}' },
-                            @endforeach
-                        @else
-                            { warga_id: '' },
-                        @endif
-                    ],
-                    @endforeach
-                },
-                addAnggota(hari) {
-                    this.anggota[hari].push({ warga_id: '' });
-                },
-                removeAnggota(hari, index) {
-                    if (this.anggota[hari].length > 1) {
-                        this.anggota[hari].splice(index, 1);
-                    }
+        // Warga options for dynamic selects
+        const wargaOptions = @json($warga->map(fn($w) => ['id' => $w->id, 'text' => $w->nama_lengkap . ($w->nama_alias ? " ({$w->nama_alias})" : '')]));
+
+        function initSelect2(element) {
+            $(element).select2({
+                placeholder: '-- Pilih Warga --',
+                allowClear: true,
+                width: '100%'
+            });
+        }
+
+        function addAnggota(hari) {
+            const container = document.getElementById('container-' + hari);
+            const rows = container.querySelectorAll('.anggota-row');
+            const newIndex = rows.length + 1;
+
+            const html = `
+                <div class="anggota-row flex items-center space-x-2 mb-2">
+                    <span class="text-xs text-gray-500 w-4">${newIndex}</span>
+                    <select name="anggota[${hari}][]" class="select2-warga flex-1">
+                        <option value="">-- Pilih Warga --</option>
+                        ${wargaOptions.map(w => `<option value="${w.id}">${w.text}</option>`).join('')}
+                    </select>
+                    <button type="button" onclick="removeAnggota(this)" class="text-red-500 hover:text-red-700 p-1">
+                        <i class="fas fa-times text-xs"></i>
+                    </button>
+                </div>
+            `;
+            container.insertAdjacentHTML('beforeend', html);
+
+            // Initialize Select2 on the new select
+            const newSelect = container.querySelector('.anggota-row:last-child .select2-warga');
+            initSelect2(newSelect);
+        }
+
+        function removeAnggota(button) {
+            const container = button.closest('[id^="container-"]');
+            const rows = container.querySelectorAll('.anggota-row');
+
+            if (rows.length > 1) {
+                // Destroy Select2 before removing
+                const select = button.closest('.anggota-row').querySelector('.select2-warga');
+                if ($(select).data('select2')) {
+                    $(select).select2('destroy');
                 }
+                button.closest('.anggota-row').remove();
+                updateRowNumbers(container);
             }
         }
+
+        function updateRowNumbers(container) {
+            const rows = container.querySelectorAll('.anggota-row');
+            rows.forEach((row, index) => {
+                row.querySelector('span').textContent = index + 1;
+            });
+        }
+
+        // Initialize Select2 on page load
+        $(document).ready(function() {
+            $('.select2-warga').each(function() {
+                initSelect2(this);
+            });
+        });
     </script>
+    @endpush
 @endsection
+

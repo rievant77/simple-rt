@@ -50,7 +50,7 @@
                     <i class="fas fa-file-pdf mr-2"></i>
                     Cetak PDF
                 </a>
-                @if (Auth::user()->canManageWarga())
+                @if (Auth::user()->canManageRonda())
                     <a href="{{ route('ronda.edit', $ronda) }}"
                         class="inline-flex items-center px-4 py-2 bg-yellow-500 text-white rounded-lg hover:bg-yellow-600 transition">
                         <i class="fas fa-edit mr-2"></i>

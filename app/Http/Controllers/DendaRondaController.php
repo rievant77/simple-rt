@@ -45,7 +45,9 @@ class DendaRondaController extends Controller
     {
         $request->validate([
             'status' => 'required|in:belum_bayar,lunas',
+            'nominal' => 'nullable|numeric|min:0',
             'metode_bayar' => 'nullable|in:uang,beras',
+            'penggunaan' => 'nullable|in:kas,kebutuhan_ronda',
             'tanggal_bayar' => 'nullable|date|required_if:status,lunas',
             'keterangan' => 'nullable|string|max:500',
         ]);
@@ -56,23 +58,37 @@ class DendaRondaController extends Controller
             $oldStatus = $denda->status;
             $isNewLunas = $oldStatus !== 'lunas' && $request->status === 'lunas';
             $metodeBayar = $request->metode_bayar ?? 'uang';
+            $penggunaan = $request->penggunaan ?? 'kebutuhan_ronda';
 
-            $denda->update([
+            $updateData = [
                 'status' => $request->status,
-                'metode_bayar' => $request->status === 'lunas' ? $metodeBayar : null,
-                'tanggal_bayar' => $request->status === 'lunas' ? ($request->tanggal_bayar ?? now()) : null,
                 'keterangan' => $request->keterangan,
-            ]);
+            ];
 
-            // Add to kas ONLY if paid with money (uang)
-            if ($isNewLunas && $metodeBayar === 'uang') {
+            // Only set payment-related fields when status is lunas
+            if ($request->status === 'lunas') {
+                $updateData['metode_bayar'] = $metodeBayar;
+                $updateData['penggunaan'] = $penggunaan;
+                $updateData['tanggal_bayar'] = $request->tanggal_bayar ?? now();
+            }
+
+            // Update nominal if provided
+            if ($request->filled('nominal')) {
+                $updateData['nominal'] = $request->nominal;
+            }
+
+            $denda->update($updateData);
+
+            // Add to kas ONLY if paid with money (uang) AND penggunaan is kas
+            if ($isNewLunas && $metodeBayar === 'uang' && $penggunaan === 'kas') {
                 $this->addToKas($denda);
             }
 
             DB::commit();
 
             $metodeTeks = $metodeBayar === 'beras' ? ' (dengan beras)' : ' (dengan uang)';
-            ActivityLog::logUpdate($denda, ['status' => $oldStatus], "Update status denda: {$oldStatus} → {$request->status}{$metodeTeks}");
+            $penggunaanTeks = $penggunaan === 'kas' ? ' - Masuk Kas' : ' - Kebutuhan Ronda';
+            ActivityLog::logUpdate($denda, ['status' => $oldStatus], "Update status denda: {$oldStatus} → {$request->status}{$metodeTeks}{$penggunaanTeks}");
 
             return back()->with('success', 'Status denda berhasil diperbarui.');
         } catch (\Exception $e) {
@@ -88,12 +104,14 @@ class DendaRondaController extends Controller
             'ids' => 'required|array',
             'ids.*' => 'exists:denda_ronda,id',
             'metode_bayar' => 'required|in:uang,beras',
+            'penggunaan' => 'required|in:kas,kebutuhan_ronda',
         ]);
 
         try {
             DB::beginTransaction();
 
             $metodeBayar = $request->metode_bayar;
+            $penggunaan = $request->penggunaan;
             $dendaList = DendaRonda::whereIn('id', $request->ids)
                 ->where('status', 'belum_bayar')
                 ->get();
@@ -103,20 +121,22 @@ class DendaRondaController extends Controller
                 $denda->update([
                     'status' => 'lunas',
                     'metode_bayar' => $metodeBayar,
+                    'penggunaan' => $penggunaan,
                     'tanggal_bayar' => now(),
                 ]);
                 $totalNominal += $denda->nominal;
             }
 
-            // Add total to kas ONLY if paid with money
-            if ($totalNominal > 0 && $metodeBayar === 'uang') {
+            // Add total to kas ONLY if paid with money AND penggunaan is kas
+            if ($totalNominal > 0 && $metodeBayar === 'uang' && $penggunaan === 'kas') {
                 $this->addBulkToKas($totalNominal, count($dendaList));
             }
 
             DB::commit();
 
             $metodeTeks = $metodeBayar === 'beras' ? 'beras' : 'uang';
-            ActivityLog::log('bayar_denda', "Bayar massal " . count($dendaList) . " denda ronda dengan {$metodeTeks}, total Rp " . number_format($totalNominal, 0, ',', '.'));
+            $penggunaanTeks = $penggunaan === 'kas' ? 'masuk kas' : 'kebutuhan ronda';
+            ActivityLog::log('bayar_denda', "Bayar massal " . count($dendaList) . " denda ronda dengan {$metodeTeks} ({$penggunaanTeks}), total Rp " . number_format($totalNominal, 0, ',', '.'));
 
             return response()->json(['success' => true, 'message' => count($dendaList) . ' denda berhasil dilunasi.']);
         } catch (\Exception $e) {

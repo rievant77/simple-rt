@@ -26,10 +26,12 @@ class CheckPermission
             'view_warga' => $user->canViewWarga(),
             'view_keuangan' => $user->canViewKeuangan(),
             'view_surat' => $user->canViewSurat(),
+            'view_ronda' => $user->canViewRonda(),
             // Manage permissions (full CRUD)
             'manage_warga' => $user->canManageWarga(),
             'manage_keuangan' => $user->canManageKeuangan(),
             'manage_surat' => $user->canManageSurat(),
+            'manage_ronda' => $user->canManageRonda(),
             'approve_surat' => $user->canApproveSurat(),
             'manage_users' => $user->canManageUsers(),
             default => false,
