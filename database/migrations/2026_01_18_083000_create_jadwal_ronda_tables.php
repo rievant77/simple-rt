@@ -44,9 +44,11 @@ return new class extends Migration
             $table->id();
             $table->foreignId('anggota_ronda_id')->constrained('anggota_ronda')->cascadeOnDelete();
             $table->date('tanggal');
-            $table->enum('status', ['hadir', 'tidak_hadir', 'izin'])->default('hadir');
+            $table->enum('status', ['hadir', 'alpa', 'izin', 'sakit', 'pindah'])->default('hadir');
             $table->timestamp('waktu_hadir')->nullable();
             $table->text('keterangan')->nullable();
+            $table->date('pindah_ke_tanggal')->nullable();
+            $table->enum('status_pengganti', ['belum', 'selesai'])->nullable();
             $table->timestamps();
 
             $table->unique(['anggota_ronda_id', 'tanggal'], 'unique_kehadiran_per_tanggal');
@@ -59,6 +61,8 @@ return new class extends Migration
             $table->foreignId('warga_id')->constrained('warga')->cascadeOnDelete();
             $table->decimal('nominal', 12, 2)->default(10000);
             $table->enum('status', ['belum_bayar', 'lunas'])->default('belum_bayar');
+            $table->enum('metode_bayar', ['uang', 'beras'])->nullable();
+            $table->enum('penggunaan', ['kebutuhan_ronda', 'kas'])->default('kebutuhan_ronda');
             $table->date('tanggal_bayar')->nullable();
             $table->text('keterangan')->nullable();
             $table->timestamps();

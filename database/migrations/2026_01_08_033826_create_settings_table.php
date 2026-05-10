@@ -29,6 +29,9 @@ return new class extends Migration
             ['key' => 'jabatan_penandatangan', 'value' => 'Ketua RT 05 RW 02', 'group' => 'surat'],
             ['key' => 'font_type', 'value' => 'Times New Roman', 'group' => 'surat'],
             ['key' => 'logo_surat', 'value' => null, 'type' => 'file', 'group' => 'surat'],
+            ['key' => 'logo_size', 'value' => '80', 'group' => 'surat'], // in pixels
+            ['key' => 'paper_size', 'value' => 'A4', 'group' => 'surat'], // A4, Letter, Legal
+            ['key' => 'font_size', 'value' => '12', 'group' => 'surat'], // in pt
         ];
 
         foreach ($defaults as $setting) {

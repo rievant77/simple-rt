@@ -15,6 +15,9 @@ return new class extends Migration
             $table->id();
             $table->string('name');
             $table->string('email')->unique();
+            $table->enum('role', ['superuser', 'ketua_rt', 'wakil_rt', 'sekretaris', 'bendahara'])->default('sekretaris');
+            $table->string('jabatan')->nullable();
+            $table->string('tanda_tangan')->nullable(); // path to signature image
             $table->timestamp('email_verified_at')->nullable();
             $table->string('password');
             $table->rememberToken();

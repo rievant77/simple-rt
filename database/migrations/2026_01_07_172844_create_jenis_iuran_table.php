@@ -12,6 +12,7 @@ return new class extends Migration
             $table->id();
             $table->string('nama'); // Sampah, Keamanan, Sosial, dll
             $table->decimal('nominal', 12, 0)->default(0);
+            $table->enum('periode', ['bulan', 'minggu', 'hari'])->default('bulan');
             $table->string('deskripsi')->nullable();
             $table->boolean('is_active')->default(true);
             $table->timestamps();

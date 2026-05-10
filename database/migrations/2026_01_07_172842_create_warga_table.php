@@ -17,14 +17,20 @@ return new class extends Migration
 
             // Data Pribadi
             $table->string('nik', 16)->unique();
-            $table->string('nama');
+            $table->string('nama_depan');
+            $table->string('nama_belakang')->nullable();
+            $table->string('nama'); // Keep for compatibility or data migration if needed, but here we define both
+            $table->string('nama_alias')->nullable();
             $table->enum('jenis_kelamin', ['L', 'P']);
+            $table->string('foto')->nullable();
             $table->string('tempat_lahir');
             $table->date('tanggal_lahir');
             $table->string('no_hp', 15)->nullable();
             $table->string('alamat')->nullable();
             $table->enum('status_tinggal', ['tetap', 'kontrak'])->default('tetap');
+            $table->enum('status_kependudukan', ['menetap', 'pindah', 'meninggal'])->default('menetap');
             $table->enum('status_kawin', ['belum_kawin', 'kawin', 'cerai_hidup', 'cerai_mati'])->default('belum_kawin');
+            $table->string('agama')->default('Islam');
             $table->boolean('is_kepala_keluarga')->default(false);
             $table->enum('hubungan_keluarga', ['kepala', 'istri', 'anak', 'menantu', 'cucu', 'orang_tua', 'lainnya'])->default('anak');
 
@@ -34,7 +40,7 @@ return new class extends Migration
             $table->enum('penghasilan', ['<500000', '500000-1000000', '1000000-2500000', '>2500000'])->nullable();
 
             // Kepemilikan Rumah
-            $table->enum('status_rumah', ['milik_sendiri', 'sewa', 'dinas', 'menumpang'])->nullable();
+            $table->enum('status_rumah', ['milik_sendiri', 'milik_orang_tua', 'sewa', 'dinas', 'menumpang'])->nullable();
             $table->string('bukti_kepemilikan')->nullable(); // SHM, AJB, Letter C
             $table->integer('luas_tanah')->nullable(); // dalam m2
             $table->integer('luas_bangunan')->nullable(); // dalam m2
@@ -52,9 +58,17 @@ return new class extends Migration
             // Kondisi Khusus
             $table->enum('kondisi_khusus', ['sehat', 'hamil', 'menyusui', 'sakit_kronis'])->default('sehat');
 
-            // Foto
-            $table->string('foto')->nullable();
+            $table->timestamps();
+        });
 
+        // Create Laporan Sensus Table (merged from 2026_01_10_160612)
+        Schema::create('laporan_sensus', function (Blueprint $table) {
+            $table->id();
+            $table->foreignId('warga_id')->constrained('warga')->onDelete('cascade');
+            $table->enum('jenis', ['sakit', 'meninggal', 'pindah_keluar', 'pindah_masuk', 'lainnya']);
+            $table->date('tanggal');
+            $table->text('keterangan')->nullable();
+            $table->string('bukti_foto')->nullable();
             $table->timestamps();
         });
     }

@@ -13,19 +13,15 @@ class JenisIuranSeeder extends Seeder
             [
                 'nama' => 'Iuran Sampah',
                 'nominal' => 3000,
-                'deskripsi' => 'Iuran bulanan untuk pengelolaan sampah RT',
+                'deskripsi' => 'Iuran mingguan untuk pengelolaan sampah RT',
                 'is_active' => true,
+                'periode' => 'minggu',
             ],
             [
-                'nama' => 'Iuran Keamanan',
-                'nominal' => 10000,
-                'deskripsi' => 'Iuran bulanan untuk keamanan lingkungan',
-                'is_active' => true,
-            ],
-            [
-                'nama' => 'Iuran Sosial',
+                'nama' => 'Iuran Sosial (Daska)',
                 'nominal' => 5000,
                 'deskripsi' => 'Iuran untuk dana sosial (santunan, dll)',
+                'periode' => 'minggu',
                 'is_active' => true,
             ],
         ];
