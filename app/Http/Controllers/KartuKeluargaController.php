@@ -28,11 +28,11 @@ class KartuKeluargaController extends Controller
                     '/^anggota\s*<\s*(\d+)$/i' => fn($matches, $q) => $q->has('anggota', '<', (int)$matches[1]),
                     '/^anggota\s*>=\s*(\d+)$/i' => fn($matches, $q) => $q->has('anggota', '>=', (int)$matches[1]),
                     '/^anggota\s*<=\s*(\d+)$/i' => fn($matches, $q) => $q->has('anggota', '<=', (int)$matches[1]),
-                    '/^rt\s+(\d+)$/i' => fn($matches, $q) => $q->where('rt', $matches[1]),
-                    '/^rw\s+(\d+)$/i' => fn($matches, $q) => $q->where('rw', $matches[1]),
+                    '/^rt\s+(\d+)$/i' => fn($matches, $q) => $q->where('kartu_keluarga.rt', $matches[1]),
+                    '/^rw\s+(\d+)$/i' => fn($matches, $q) => $q->where('kartu_keluarga.rw', $matches[1]),
                     '/^kepala\s+(.+)$/i' => fn($matches, $q) => $q->whereHas('kepalaKeluarga', fn($k) => $k->where('nama', 'like', '%' . trim($matches[1]) . '%')),
-                    '/^alamat\s+(.+)$/i' => fn($matches, $q) => $q->where('alamat', 'like', '%' . trim($matches[1]) . '%'),
-                    '/^no\s+(.+)$/i' => fn($matches, $q) => $q->where('no_kk', 'like', '%' . trim($matches[1]) . '%'),
+                    '/^alamat\s+(.+)$/i' => fn($matches, $q) => $q->where('kartu_keluarga.alamat', 'like', '%' . trim($matches[1]) . '%'),
+                    '/^no\s+(.+)$/i' => fn($matches, $q) => $q->where('kartu_keluarga.no_kk', 'like', '%' . trim($matches[1]) . '%'),
                 ];
 
                 $matched = false;
@@ -46,8 +46,8 @@ class KartuKeluargaController extends Controller
 
                 // Default: search in common fields
                 if (!$matched) {
-                    $q->where('no_kk', 'like', "%{$search}%")
-                        ->orWhere('alamat', 'like', "%{$search}%")
+                    $q->where('kartu_keluarga.no_kk', 'like', "%{$search}%")
+                        ->orWhere('kartu_keluarga.alamat', 'like', "%{$search}%")
                         ->orWhereHas('kepalaKeluarga', function ($q2) use ($search) {
                             $q2->where('nama', 'like', "%{$search}%");
                         });
@@ -70,7 +70,7 @@ class KartuKeluargaController extends Controller
                 ->orderBy('warga.nama_depan', $order)
                 ->orderBy('warga.nama_belakang', $order);
             } else {
-                $query->orderBy($sort, $order);
+                $query->orderBy("kartu_keluarga.$sort", $order);
             }
         } else {
             // Default: sort by kepala keluarga name
@@ -85,6 +85,10 @@ class KartuKeluargaController extends Controller
 
         $perPage = $request->get('per_page', 15);
         $kartuKeluarga = $query->paginate($perPage)->withQueryString();
+
+        if ($request->ajax()) {
+            return view('admin.kk.partials.table', compact('kartuKeluarga'));
+        }
 
         return view('admin.kk.index', compact('kartuKeluarga'));
     }

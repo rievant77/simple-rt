@@ -10,12 +10,16 @@ return new class extends Migration
     public function up(): void
     {
         // Modify the role enum to include wakil_rt
-        DB::statement("ALTER TABLE users MODIFY COLUMN role ENUM('superuser', 'ketua_rt', 'wakil_rt', 'sekretaris', 'bendahara') DEFAULT 'sekretaris'");
+        if (DB::getDriverName() !== 'sqlite') {
+            DB::statement("ALTER TABLE users MODIFY COLUMN role ENUM('superuser', 'ketua_rt', 'wakil_rt', 'sekretaris', 'bendahara') DEFAULT 'sekretaris'");
+        }
     }
 
     public function down(): void
     {
         // Revert back
-        DB::statement("ALTER TABLE users MODIFY COLUMN role ENUM('superuser', 'ketua_rt', 'sekretaris', 'bendahara') DEFAULT 'sekretaris'");
+        if (DB::getDriverName() !== 'sqlite') {
+            DB::statement("ALTER TABLE users MODIFY COLUMN role ENUM('superuser', 'ketua_rt', 'sekretaris', 'bendahara') DEFAULT 'sekretaris'");
+        }
     }
 };

@@ -25,10 +25,17 @@ return new class extends Migration
         });
 
         $defaults = RolePermission::defaults();
+        $validColumns = [
+            'view_warga', 'view_keuangan', 'view_surat',
+            'manage_warga', 'manage_keuangan', 'manage_surat',
+            'approve_surat', 'manage_users'
+        ];
+
         $now = now();
         $rows = [];
         foreach ($defaults as $role => $permissions) {
-            $rows[] = array_merge(['role' => $role, 'created_at' => $now, 'updated_at' => $now], $permissions);
+            $filteredPermissions = array_intersect_key($permissions, array_flip($validColumns));
+            $rows[] = array_merge(['role' => $role, 'created_at' => $now, 'updated_at' => $now], $filteredPermissions);
         }
 
         DB::table('role_permissions')->insert($rows);

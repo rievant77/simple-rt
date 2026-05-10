@@ -17,7 +17,9 @@ return new class extends Migration
     {
         // First, modify the status enum to include 'pindah'
         // MySQL requires recreating the column for enum changes
-        DB::statement("ALTER TABLE kehadiran_ronda MODIFY COLUMN status ENUM('hadir', 'alpa', 'izin', 'sakit', 'pindah') DEFAULT 'hadir'");
+        if (DB::getDriverName() !== 'sqlite') {
+            DB::statement("ALTER TABLE kehadiran_ronda MODIFY COLUMN status ENUM('hadir', 'alpa', 'izin', 'sakit', 'pindah') DEFAULT 'hadir'");
+        }
 
         // Add fields for pindah jadwal tracking
         Schema::table('kehadiran_ronda', function (Blueprint $table) {
@@ -38,6 +40,8 @@ return new class extends Migration
         });
 
         // Revert status enum
-        DB::statement("ALTER TABLE kehadiran_ronda MODIFY COLUMN status ENUM('hadir', 'alpa', 'izin', 'sakit') DEFAULT 'hadir'");
+        if (DB::getDriverName() !== 'sqlite') {
+            DB::statement("ALTER TABLE kehadiran_ronda MODIFY COLUMN status ENUM('hadir', 'alpa', 'izin', 'sakit') DEFAULT 'hadir'");
+        }
     }
 };

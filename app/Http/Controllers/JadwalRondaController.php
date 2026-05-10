@@ -29,7 +29,11 @@ class JadwalRondaController extends Controller
             $query->where('is_active', $request->status === 'active');
         }
 
-        $jadwal = $query->orderBy('periode_mulai', 'desc')->paginate(10);
+        $jadwal = $query->orderBy('periode_mulai', 'desc')->paginate(10)->withQueryString();
+        
+        if ($request->ajax()) {
+            return view('admin.ronda.partials.table', compact('jadwal'));
+        }
 
         return view('admin.ronda.index', compact('jadwal'));
     }

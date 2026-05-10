@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Iuran;
 use App\Models\Pengeluaran;
 use App\Models\KartuKeluarga;
+use App\Models\DendaRonda;
 use Carbon\Carbon;
 
 class LaporanService
@@ -14,10 +15,19 @@ class LaporanService
      */
     public function getFinancialSummary(int $bulan, int $tahun): array
     {
-        $totalPemasukan = Iuran::where('bulan', $bulan)
-            ->where('tahun', $tahun)
+        $totalPemasukanIuran = Iuran::whereMonth('tanggal_bayar', $bulan)
+            ->whereYear('tanggal_bayar', $tahun)
             ->where('status', 'lunas')
             ->sum('nominal');
+
+        $totalPemasukanDenda = DendaRonda::whereMonth('tanggal_bayar', $bulan)
+            ->whereYear('tanggal_bayar', $tahun)
+            ->where('status', 'lunas')
+            ->where('penggunaan', 'kas')
+            ->where('metode_bayar', 'uang')
+            ->sum('nominal');
+
+        $totalPemasukan = $totalPemasukanIuran + $totalPemasukanDenda;
 
         $totalPengeluaran = Pengeluaran::whereMonth('tanggal', $bulan)
             ->whereYear('tanggal', $tahun)
@@ -43,10 +53,19 @@ class LaporanService
         $data = [];
 
         for ($bulan = 1; $bulan <= 12; $bulan++) {
-            $pemasukan = Iuran::where('bulan', $bulan)
-                ->where('tahun', $tahun)
+            $pemasukanIuran = Iuran::whereMonth('tanggal_bayar', $bulan)
+                ->whereYear('tanggal_bayar', $tahun)
                 ->where('status', 'lunas')
                 ->sum('nominal');
+
+            $pemasukanDenda = DendaRonda::whereMonth('tanggal_bayar', $bulan)
+                ->whereYear('tanggal_bayar', $tahun)
+                ->where('status', 'lunas')
+                ->where('penggunaan', 'kas')
+                ->where('metode_bayar', 'uang')
+                ->sum('nominal');
+
+            $pemasukan = $pemasukanIuran + $pemasukanDenda;
 
             $pengeluaran = Pengeluaran::whereMonth('tanggal', $bulan)
                 ->whereYear('tanggal', $tahun)
@@ -111,9 +130,9 @@ class LaporanService
      */
     public function getIncomeByType(int $tahun): array
     {
-        return Iuran::selectRaw('jenis_iuran.nama, SUM(iuran.nominal) as total')
+        $incomeData = Iuran::selectRaw('jenis_iuran.nama, SUM(iuran.nominal) as total')
             ->join('jenis_iuran', 'iuran.jenis_iuran_id', '=', 'jenis_iuran.id')
-            ->where('iuran.tahun', $tahun)
+            ->whereYear('iuran.tanggal_bayar', $tahun)
             ->where('iuran.status', 'lunas')
             ->groupBy('jenis_iuran.nama')
             ->get()
@@ -122,6 +141,21 @@ class LaporanService
                 'value' => (float) $item->total,
             ])
             ->toArray();
+
+        $dendaTotal = DendaRonda::whereYear('tanggal_bayar', $tahun)
+            ->where('status', 'lunas')
+            ->where('penggunaan', 'kas')
+            ->where('metode_bayar', 'uang')
+            ->sum('nominal');
+
+        if ($dendaTotal > 0) {
+            $incomeData[] = [
+                'label' => 'Denda Ronda',
+                'value' => (float) $dendaTotal,
+            ];
+        }
+
+        return $incomeData;
     }
 
     /**
@@ -149,8 +183,8 @@ class LaporanService
         $tunggakan = $this->getTunggakanReport($bulan, $tahun);
 
         $pemasukanDetail = Iuran::with(['kartuKeluarga.kepalaKeluarga', 'jenisIuran'])
-            ->where('bulan', $bulan)
-            ->where('tahun', $tahun)
+            ->whereMonth('tanggal_bayar', $bulan)
+            ->whereYear('tanggal_bayar', $tahun)
             ->where('status', 'lunas')
             ->orderBy('tanggal_bayar')
             ->get();

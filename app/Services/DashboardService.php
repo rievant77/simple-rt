@@ -8,6 +8,7 @@ use App\Models\Iuran;
 use App\Models\Pengeluaran;
 use App\Models\Surat;
 use App\Models\Bantuan;
+use App\Models\DendaRonda;
 use Carbon\Carbon;
 
 class DashboardService
@@ -21,11 +22,22 @@ class DashboardService
         $tahunIni = Carbon::now()->year;
 
         $totalIuran = Iuran::where('status', 'lunas')->sum('nominal');
+        $totalDenda = DendaRonda::where('status', 'lunas')
+            ->where('penggunaan', 'kas')
+            ->where('metode_bayar', 'uang')
+            ->sum('nominal');
         $totalPengeluaran = Pengeluaran::sum('nominal');
 
-        $iuranBulanIni = Iuran::where('bulan', $bulanIni)
-            ->where('tahun', $tahunIni)
+        $iuranBulanIni = Iuran::whereMonth('tanggal_bayar', $bulanIni)
+            ->whereYear('tanggal_bayar', $tahunIni)
             ->where('status', 'lunas')
+            ->sum('nominal');
+
+        $dendaBulanIni = DendaRonda::whereMonth('tanggal_bayar', $bulanIni)
+            ->whereYear('tanggal_bayar', $tahunIni)
+            ->where('status', 'lunas')
+            ->where('penggunaan', 'kas')
+            ->where('metode_bayar', 'uang')
             ->sum('nominal');
 
         $pengeluaranBulanIni = Pengeluaran::whereMonth('tanggal', $bulanIni)
@@ -35,8 +47,8 @@ class DashboardService
         return [
             'total_warga' => Warga::count(),
             'total_kk' => KartuKeluarga::count(),
-            'saldo_kas' => $totalIuran - $totalPengeluaran,
-            'iuran_bulan_ini' => $iuranBulanIni,
+            'saldo_kas' => ($totalIuran + $totalDenda) - $totalPengeluaran,
+            'iuran_bulan_ini' => $iuranBulanIni + $dendaBulanIni,
             'pengeluaran_bulan_ini' => $pengeluaranBulanIni,
             'surat_pending' => Surat::where('status', 'menunggu_approval')->count(),
             'bantuan_aktif' => Bantuan::where('status', 'aktif')->count(),
@@ -210,10 +222,19 @@ class DashboardService
         $data = [];
 
         for ($bulan = 1; $bulan <= 12; $bulan++) {
-            $pemasukan = Iuran::where('bulan', $bulan)
-                ->where('tahun', $tahun)
+            $pemasukanIuran = Iuran::whereMonth('tanggal_bayar', $bulan)
+                ->whereYear('tanggal_bayar', $tahun)
                 ->where('status', 'lunas')
                 ->sum('nominal');
+
+            $pemasukanDenda = DendaRonda::whereMonth('tanggal_bayar', $bulan)
+                ->whereYear('tanggal_bayar', $tahun)
+                ->where('status', 'lunas')
+                ->where('penggunaan', 'kas')
+                ->where('metode_bayar', 'uang')
+                ->sum('nominal');
+
+            $pemasukan = $pemasukanIuran + $pemasukanDenda;
 
             $pengeluaran = Pengeluaran::whereMonth('tanggal', $bulan)
                 ->whereYear('tanggal', $tahun)

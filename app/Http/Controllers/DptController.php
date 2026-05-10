@@ -34,6 +34,10 @@ class DptController extends Controller
 
         $dpt = $query->orderBy('nama')->paginate(50)->withQueryString();
 
+        if ($request->ajax()) {
+            return view('admin.dpt.partials.table', compact('dpt'));
+        }
+
         // Summary Stats
         $totalDpt = Warga::where(function ($q) use ($minDate) {
             $q->whereDate('tanggal_lahir', '<=', $minDate)

@@ -59,85 +59,82 @@
         </div>
     </div>
 
-    <div class="flex flex-col md:flex-row md:items-center md:justify-between mb-6 gap-4">
-        <form method="GET" class="flex flex-col md:flex-row gap-3 flex-1">
-            <div class="relative flex-1 max-w-sm">
-                <input type="text" name="search" value="{{ request('search') }}"
-                       placeholder="Cari Nama / NIK..."
-                       class="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
-                <i class="fas fa-search absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"></i>
+    <div x-data="{
+        isLoading: false,
+        search: '{{ request('search') }}',
+        jk: '{{ request('jk') }}',
+
+        init() {
+            this.$nextTick(() => {
+                document.getElementById('dpt-table-container').addEventListener('click', (e) => {
+                    const link = e.target.closest('.pagination a');
+                    if (link) {
+                        e.preventDefault();
+                        this.loadPage(link.href);
+                    }
+                });
+            });
+        },
+
+        async loadPage(url = null) {
+            this.isLoading = true;
+            let targetUrl = new URL(url || '{{ route('dpt.index') }}', window.location.origin);
+
+            if (!url) {
+                if (this.search) targetUrl.searchParams.set('search', this.search);
+                if (this.jk) targetUrl.searchParams.set('jk', this.jk);
+            }
+
+            try {
+                const response = await fetch(targetUrl.toString(), {
+                    headers: { 'X-Requested-With': 'XMLHttpRequest' }
+                });
+                const html = await response.text();
+                document.getElementById('dpt-table-container').innerHTML = html;
+                window.history.pushState({}, '', targetUrl.toString());
+            } catch (error) {
+                console.error('Error:', error);
+                Swal.fire('Error', 'Gagal memuat data.', 'error');
+            } finally {
+                this.isLoading = false;
+            }
+        }
+    }">
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between mb-6 gap-4">
+            <div class="flex flex-col lg:flex-row gap-4 flex-1">
+                <div class="relative flex-[2]">
+                    <input type="text" x-model="search" @input.debounce.500ms="loadPage()"
+                           placeholder="Cari Nama / NIK..."
+                           class="w-full pl-12 pr-4 py-4 border border-gray-300 rounded-xl text-lg focus:ring-2 focus:ring-blue-500 shadow-sm transition-all">
+                    <i class="fas fa-search absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400 text-lg"></i>
+                    <div x-show="isLoading" style="display: none;" class="absolute right-4 top-1/2 transform -translate-y-1/2">
+                        <i class="fas fa-spinner fa-spin text-blue-500"></i>
+                    </div>
+                </div>
+
+                <select x-model="jk" @change="loadPage()" class="px-4 py-4 border border-gray-300 rounded-xl text-base focus:ring-2 focus:ring-blue-500 shadow-sm transition-all">
+                    <option value="">-- Semua Gender --</option>
+                    <option value="L">Laki-Laki</option>
+                    <option value="P">Perempuan</option>
+                </select>
             </div>
 
-            <select name="jk" onchange="this.form.submit()" class="px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
-                <option value="">-- Semua Gender --</option>
-                <option value="L" {{ request('jk') == 'L' ? 'selected' : '' }}>Laki-Laki</option>
-                <option value="P" {{ request('jk') == 'P' ? 'selected' : '' }}>Perempuan</option>
-            </select>
-        </form>
-
-        <div class="flex items-center space-x-2">
-            <a href="{{ route('dpt.export') }}" target="_blank"
-               class="inline-flex items-center px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition">
-                <i class="fas fa-print mr-2"></i>
-                Print
-            </a>
-            <a href="{{ route('dpt.export.excel') }}"
-               class="inline-flex items-center px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition">
-                <i class="fas fa-file-excel mr-2"></i>
-                Export Excel
-            </a>
+            <div class="flex items-center space-x-2">
+                <a href="{{ route('dpt.export') }}" target="_blank"
+                   class="inline-flex items-center px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition">
+                    <i class="fas fa-print mr-2"></i>
+                    Print
+                </a>
+                <a href="{{ route('dpt.export.excel') }}"
+                   class="inline-flex items-center px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition">
+                    <i class="fas fa-file-excel mr-2"></i>
+                    Export Excel
+                </a>
+            </div>
         </div>
-    </div>
 
-    <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
-        <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse">
-                <thead class="bg-gray-50 border-b border-gray-100">
-                    <tr>
-                        <th class="px-4 py-3 text-xs font-semibold text-gray-500 uppercase">NIK</th>
-                        <th class="px-4 py-3 text-xs font-semibold text-gray-500 uppercase">Nama Lengkap</th>
-                        <th class="px-4 py-3 text-xs font-semibold text-gray-500 uppercase">Jenis Kelamin</th>
-                        <th class="px-4 py-3 text-xs font-semibold text-gray-500 uppercase">Usia</th>
-                        <th class="px-4 py-3 text-xs font-semibold text-gray-500 uppercase">Alamat</th>
-                        <th class="px-4 py-3 text-xs font-semibold text-gray-500 uppercase">Status</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-gray-100">
-                    @forelse($dpt as $w)
-                    <tr class="hover:bg-gray-50 transition">
-                        <td class="px-4 py-3 text-sm font-mono text-gray-600">
-                            {{ substr($w->nik, 0, 6) . '...' . substr($w->nik, -4) }}
-                        </td>
-                        <td class="px-4 py-3 text-sm font-medium text-gray-900">
-                            {{ $w->nama }}
-                        </td>
-                        <td class="px-4 py-3 text-sm text-gray-600">
-                            {{ $w->jenis_kelamin == 'L' ? 'Laki-Laki' : 'Perempuan' }}
-                        </td>
-                        <td class="px-4 py-3 text-sm text-gray-900">
-                            {{ $w->usia }} Tahun
-                        </td>
-                        <td class="px-4 py-3 text-sm text-gray-600">
-                            {{ $w->alamat_ktp }}
-                        </td>
-                        <td class="px-4 py-3">
-                            <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-green-100 text-green-800">
-                                Memenuhi Syarat
-                            </span>
-                        </td>
-                    </tr>
-                    @empty
-                    <tr>
-                        <td colspan="6" class="px-4 py-8 text-center text-gray-500">
-                            <p>Tidak ada data pemilih yang ditemukan.</p>
-                        </td>
-                    </tr>
-                    @endforelse
-                </tbody>
-            </table>
-        </div>
-        <div class="px-4 py-3 border-t border-gray-200">
-            {{ $dpt->links() }}
+        <div id="dpt-table-container" class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden min-h-[300px]">
+            @include('admin.dpt.partials.table')
         </div>
     </div>
 @endsection

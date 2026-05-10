@@ -18,6 +18,8 @@ class WargaTest extends TestCase
         $warga = Warga::create([
             'kartu_keluarga_id' => $kk->id,
             'nik' => '3201010101000001',
+            'nama_depan' => 'Test',
+            'nama_belakang' => 'Warga',
             'nama' => 'Test Warga',
             'jenis_kelamin' => 'L',
             'tempat_lahir' => 'Jakarta',
@@ -25,6 +27,7 @@ class WargaTest extends TestCase
             'status_tinggal' => 'tetap',
             'status_kawin' => 'belum_kawin',
             'hubungan_keluarga' => 'kepala',
+            'agama' => 'Islam',
         ]);
 
         $this->assertDatabaseHas('warga', [

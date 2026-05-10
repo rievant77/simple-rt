@@ -13,7 +13,9 @@ return new class extends Migration
     public function up(): void
     {
         // Update enum to include 'alpa' and 'sakit', change 'tidak_hadir' to 'alpa'
-        DB::statement("ALTER TABLE kehadiran_ronda MODIFY COLUMN status ENUM('hadir', 'alpa', 'izin', 'sakit') DEFAULT 'hadir'");
+        if (DB::getDriverName() !== 'sqlite') {
+            DB::statement("ALTER TABLE kehadiran_ronda MODIFY COLUMN status ENUM('hadir', 'alpa', 'izin', 'sakit') DEFAULT 'hadir'");
+        }
 
         // Migrate existing 'tidak_hadir' to 'alpa'
         DB::table('kehadiran_ronda')->where('status', 'tidak_hadir')->update(['status' => 'alpa']);
@@ -24,6 +26,8 @@ return new class extends Migration
      */
     public function down(): void
     {
-        DB::statement("ALTER TABLE kehadiran_ronda MODIFY COLUMN status ENUM('hadir', 'tidak_hadir', 'izin') DEFAULT 'hadir'");
+        if (DB::getDriverName() !== 'sqlite') {
+            DB::statement("ALTER TABLE kehadiran_ronda MODIFY COLUMN status ENUM('hadir', 'tidak_hadir', 'izin') DEFAULT 'hadir'");
+        }
     }
 };

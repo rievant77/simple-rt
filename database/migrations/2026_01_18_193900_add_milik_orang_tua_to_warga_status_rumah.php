@@ -13,7 +13,9 @@ return new class extends Migration
     public function up(): void
     {
         // Update status_rumah ENUM to include milik_orang_tua
-        DB::statement("ALTER TABLE warga MODIFY COLUMN status_rumah ENUM('milik_sendiri', 'milik_orang_tua', 'sewa', 'dinas', 'menumpang') NULL");
+        if (DB::getDriverName() !== 'sqlite') {
+            DB::statement("ALTER TABLE warga MODIFY COLUMN status_rumah ENUM('milik_sendiri', 'milik_orang_tua', 'sewa', 'dinas', 'menumpang') NULL");
+        }
     }
 
     /**
@@ -21,6 +23,8 @@ return new class extends Migration
      */
     public function down(): void
     {
-        DB::statement("ALTER TABLE warga MODIFY COLUMN status_rumah ENUM('milik_sendiri', 'sewa', 'dinas', 'menumpang') NULL");
+        if (DB::getDriverName() !== 'sqlite') {
+            DB::statement("ALTER TABLE warga MODIFY COLUMN status_rumah ENUM('milik_sendiri', 'sewa', 'dinas', 'menumpang') NULL");
+        }
     }
 };

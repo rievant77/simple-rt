@@ -15,7 +15,11 @@ class WargaFactory extends Factory
         return [
             'kartu_keluarga_id' => KartuKeluarga::factory(),
             'nik' => $this->faker->unique()->numerify('################'),
-            'nama' => $this->faker->name(),
+            'nama_depan' => $this->faker->firstName(),
+            'nama_belakang' => $this->faker->lastName(),
+            'nama' => function (array $attributes) {
+                return $attributes['nama_depan'] . ' ' . $attributes['nama_belakang'];
+            },
             'jenis_kelamin' => $this->faker->randomElement(['L', 'P']),
             'tempat_lahir' => $this->faker->city(),
             'tanggal_lahir' => $this->faker->date('Y-m-d', '-18 years'),
@@ -34,6 +38,7 @@ class WargaFactory extends Factory
             'is_disabilitas' => false,
             'is_janda_duda' => false,
             'kondisi_khusus' => 'sehat',
+            'agama' => $this->faker->randomElement(['Islam', 'Kristen', 'Katolik', 'Hindu', 'Buddha', 'Konghucu']),
         ];
     }
 

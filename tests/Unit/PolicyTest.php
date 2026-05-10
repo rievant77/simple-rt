@@ -21,35 +21,31 @@ class PolicyTest extends TestCase
     {
         parent::setUp();
 
-        RolePermission::create([
-            'role' => 'superuser',
+        RolePermission::updateOrCreate(['role' => 'superuser'], [
             'manage_warga' => true,
             'manage_keuangan' => true,
             'manage_surat' => true,
             'approve_surat' => true,
             'manage_users' => true,
         ]);
-
-        RolePermission::create([
-            'role' => 'sekretaris',
+ 
+        RolePermission::updateOrCreate(['role' => 'sekretaris'], [
             'manage_warga' => true,
             'manage_keuangan' => false,
             'manage_surat' => true,
             'approve_surat' => false,
             'manage_users' => false,
         ]);
-
-        RolePermission::create([
-            'role' => 'bendahara',
+ 
+        RolePermission::updateOrCreate(['role' => 'bendahara'], [
             'manage_warga' => false,
             'manage_keuangan' => true,
             'manage_surat' => false,
             'approve_surat' => false,
             'manage_users' => false,
         ]);
-
-        RolePermission::create([
-            'role' => 'ketua_rt',
+ 
+        RolePermission::updateOrCreate(['role' => 'ketua_rt'], [
             'manage_warga' => false,
             'manage_keuangan' => false,
             'manage_surat' => false,

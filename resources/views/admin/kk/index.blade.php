@@ -10,36 +10,32 @@
     <span class="text-blue-600">Data KK</span>
 @endsection
 
-@php
-    $currentSort = request('sort', 'kepala_keluarga');
-    $currentOrder = request('order', 'asc');
 
-    function kkSortUrl($field) {
-        $params = request()->all();
-        $params['sort'] = $field;
-        $params['order'] = (request('sort', 'kepala_keluarga') === $field && request('order', 'asc') === 'asc') ? 'desc' : 'asc';
-        return request()->url() . '?' . http_build_query($params);
-    }
-
-    function kkSortIcon($field) {
-        $currentSort = request('sort', 'kepala_keluarga');
-        $currentOrder = request('order', 'asc');
-
-        if ($currentSort !== $field) {
-            return '<i class="fas fa-sort text-gray-300 ml-1"></i>';
-        }
-
-        return $currentOrder === 'asc'
-            ? '<i class="fas fa-sort-up text-blue-600 ml-1"></i>'
-            : '<i class="fas fa-sort-down text-blue-600 ml-1"></i>';
-    }
-@endphp
 
 @section('content')
 <div x-data="{
     selectedIds: [],
     allIds: @json($kartuKeluarga->pluck('id')),
+    isLoading: false,
+    search: '{{ request('search') }}',
+    perPage: {{ request('per_page', 15) }},
+    sortField: '{{ request('sort', 'kepala_keluarga') }}',
+    sortOrder: '{{ request('order', 'asc') }}',
+
+    init() {
+        this.$nextTick(() => {
+            document.getElementById('kk-table-container').addEventListener('click', (e) => {
+                const link = e.target.closest('.pagination a');
+                if (link) {
+                    e.preventDefault();
+                    this.loadPage(link.href);
+                }
+            });
+        });
+    },
+
     get allSelected() { return this.allIds.length > 0 && this.selectedIds.length === this.allIds.length },
+
     toggleAll() {
         if (this.allSelected) {
             this.selectedIds = [];
@@ -47,6 +43,7 @@
             this.selectedIds = [...this.allIds];
         }
     },
+
     toggleItem(id) {
         if (this.selectedIds.includes(id)) {
             this.selectedIds = this.selectedIds.filter(i => i !== id);
@@ -54,6 +51,48 @@
             this.selectedIds.push(id);
         }
     },
+
+    async loadPage(url = null) {
+        this.isLoading = true;
+        let targetUrl = new URL(url || '{{ route('kk.index') }}', window.location.origin);
+
+        if (!url) {
+            if (this.search) targetUrl.searchParams.set('search', this.search);
+            targetUrl.searchParams.set('per_page', this.perPage);
+            targetUrl.searchParams.set('sort', this.sortField);
+            targetUrl.searchParams.set('order', this.sortOrder);
+        }
+
+        try {
+            const response = await fetch(targetUrl.toString(), {
+                headers: { 'X-Requested-With': 'XMLHttpRequest' }
+            });
+            const html = await response.text();
+            document.getElementById('kk-table-container').innerHTML = html;
+            window.history.pushState({}, '', targetUrl.toString());
+
+            // Update IDs from hidden partial data
+            const idsEl = document.getElementById('page-ids');
+            if (idsEl) this.allIds = JSON.parse(idsEl.dataset.ids);
+            this.selectedIds = [];
+        } catch (error) {
+            console.error('Error:', error);
+            Swal.fire('Error', 'Gagal memuat data.', 'error');
+        } finally {
+            this.isLoading = false;
+        }
+    },
+
+    sort(field) {
+        if (this.sortField === field) {
+            this.sortOrder = this.sortOrder === 'asc' ? 'desc' : 'asc';
+        } else {
+            this.sortField = field;
+            this.sortOrder = 'asc';
+        }
+        this.loadPage();
+    },
+
     async bulkDelete() {
         if (this.selectedIds.length === 0) return;
         const result = await Swal.fire({
@@ -77,7 +116,7 @@
             });
             const data = await response.json();
             if (data.success) {
-                Swal.fire('Berhasil!', data.message, 'success').then(() => location.reload());
+                Swal.fire('Berhasil!', data.message, 'success').then(() => this.loadPage());
             }
         }
     }
@@ -88,20 +127,23 @@
             <!-- Left Side: Select All & Search -->
             <div class="flex flex-col sm:flex-row gap-4 flex-1">
                 @if(Auth::user()->canManageWarga())
-                <label class="flex items-center p-2 rounded-lg hover:bg-gray-50 cursor-pointer border border-transparent hover:border-gray-200 transition-colors">
+                <label class="flex items-center px-4 py-3 rounded-xl hover:bg-gray-50 cursor-pointer border border-transparent hover:border-gray-200 transition-colors bg-gray-50/50">
                     <input type="checkbox" @click="toggleAll()" :checked="allSelected"
-                           class="w-5 h-5 text-blue-600 rounded border-gray-300 focus:ring-blue-500 transition duration-150 ease-in-out">
-                    <span class="ml-3 text-sm font-medium text-gray-700">Pilih Semua</span>
+                           class="w-6 h-6 text-blue-600 rounded-md border-gray-300 focus:ring-blue-500 transition duration-150 ease-in-out">
+                    <span class="ml-3 text-base font-semibold text-gray-700 whitespace-nowrap">Pilih Semua</span>
                 </label>
                 <div class="h-auto w-px bg-gray-200 hidden sm:block"></div>
                 @endif
 
-                <form method="GET" class="relative flex-1">
-                    <i class="fas fa-search absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"></i>
-                    <input type="text" name="search" value="{{ request('search') }}"
+                <div class="relative flex-[2]">
+                    <i class="fas fa-search absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400 text-lg"></i>
+                    <input type="text" x-model="search" @input.debounce.500ms="loadPage()"
                            placeholder="Cari: no kk, alamat, atau 'anggota 3', 'rt 01'..."
-                           class="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
-                </form>
+                           class="w-full pl-12 pr-4 py-4 border border-gray-300 rounded-xl text-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm">
+                    <div x-show="isLoading" style="display: none;" class="absolute right-4 top-1/2 transform -translate-y-1/2">
+                        <i class="fas fa-spinner fa-spin text-blue-500"></i>
+                    </div>
+                </div>
             </div>
 
             <!-- Right Side: Actions -->
@@ -185,129 +227,23 @@
 
     <!-- Per Page Selector & Table -->
     <div class="flex items-center justify-between mb-4">
-        <x-per-page-selector />
+        <div class="flex items-center">
+            <select x-model="perPage" @change="loadPage()" class="px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 mr-3">
+                <option value="10">10 per hal</option>
+                <option value="15">15 per hal</option>
+                <option value="25">25 per hal</option>
+                <option value="50">50 per hal</option>
+                <option value="100">100 per hal</option>
+            </select>
+        </div>
         <div class="text-sm text-gray-500">
             Total: {{ $kartuKeluarga->total() }} data
         </div>
     </div>
 
     <!-- Table View -->
-    <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-x-auto">
-        <table class="w-full min-w-[800px]">
-            <thead class="bg-gray-50">
-                <tr>
-                    @if(Auth::user()->canManageWarga())
-                    <th class="px-4 py-3 w-10 no-sort">
-                        <input type="checkbox" @click="toggleAll()" :checked="allSelected"
-                               class="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500">
-                    </th>
-                    @endif
-                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase w-44">
-                        <a href="{{ kkSortUrl('no_kk') }}" class="flex items-center hover:text-blue-600">
-                            No. KK {!! kkSortIcon('no_kk') !!}
-                        </a>
-                    </th>
-                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">
-                        <a href="{{ kkSortUrl('kepala_keluarga') }}" class="flex items-center hover:text-blue-600">
-                            Kepala Keluarga {!! kkSortIcon('kepala_keluarga') !!}
-                        </a>
-                    </th>
-                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">
-                        <a href="{{ kkSortUrl('alamat') }}" class="flex items-center hover:text-blue-600">
-                            Alamat {!! kkSortIcon('alamat') !!}
-                        </a>
-                    </th>
-                    <th class="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase w-24">
-                        <a href="{{ kkSortUrl('rt') }}" class="flex items-center justify-center hover:text-blue-600">
-                            RT/RW {!! kkSortIcon('rt') !!}
-                        </a>
-                    </th>
-                    <th class="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase w-28">Anggota</th>
-                    <th class="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase no-sort w-32">Aksi</th>
-                </tr>
-            </thead>
-            <tbody class="divide-y divide-gray-200">
-                @forelse($kartuKeluarga as $kk)
-                <tr class="hover:bg-gray-50 cursor-pointer"
-                    @if(Auth::user()->canManageWarga())
-                    @dblclick="toggleItem({{ $kk->id }})"
-                    @endif
-                    :class="{ 'bg-blue-50': selectedIds.includes({{ $kk->id }}) }">
-                    @if(Auth::user()->canManageWarga())
-                    <td class="px-4 py-3">
-                        <input type="checkbox" :checked="selectedIds.includes({{ $kk->id }})"
-                               @click.stop="toggleItem({{ $kk->id }})"
-                               class="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500">
-                    </td>
-                    @endif
-                    <td class="px-4 py-3">
-                        <p class="text-sm font-mono font-medium text-gray-900">{{ $kk->no_kk }}</p>
-                    </td>
-                    <td class="px-4 py-3">
-                        <div class="flex items-center">
-                            <div class="w-8 h-8 rounded-lg bg-blue-100 flex items-center justify-center text-blue-600 mr-3">
-                                <i class="fas fa-home text-sm"></i>
-                            </div>
-                            <div>
-                                <p class="text-sm font-medium text-gray-900">{{ $kk->kepalaKeluarga->nama ?? 'Belum ada' }}</p>
-                                @if($kk->kepalaKeluarga)
-                                <p class="text-xs text-gray-500">{{ $kk->kepalaKeluarga->no_hp ?? '-' }}</p>
-                                @endif
-                            </div>
-                        </div>
-                    </td>
-                    <td class="px-4 py-3">
-                        <p class="text-sm text-gray-600 line-clamp-2">{{ $kk->alamat }}</p>
-                    </td>
-                    <td class="px-4 py-3 text-center">
-                        <span class="inline-flex items-center px-2 py-1 text-xs font-medium rounded-full bg-gray-100 text-gray-800">
-                            {{ $kk->rt }}/{{ $kk->rw }}
-                        </span>
-                    </td>
-                    <td class="px-4 py-3 text-center">
-                        <span class="inline-flex items-center px-2 py-1 text-xs font-semibold rounded-full bg-blue-100 text-blue-800">
-                            <i class="fas fa-users mr-1 text-[10px]"></i>
-                            {{ $kk->anggota->count() }}
-                        </span>
-                    </td>
-                    <td class="px-4 py-3">
-                        <div class="flex items-center justify-center space-x-2">
-                            <a href="{{ route('kk.show', $kk) }}" class="p-2 text-gray-500 hover:text-blue-600" title="Lihat">
-                                <i class="fas fa-eye"></i>
-                            </a>
-                            @if(Auth::user()->canManageWarga())
-                            <a href="{{ route('kk.edit', $kk) }}" class="p-2 text-gray-500 hover:text-yellow-600" title="Edit">
-                                <i class="fas fa-edit"></i>
-                            </a>
-                            <form action="{{ route('kk.destroy', $kk) }}" method="POST" class="inline"
-                                  data-confirm-delete="true"
-                                  data-title="Hapus Kartu Keluarga?"
-                                  data-text="KK No {{ $kk->no_kk }} beserta seluruh anggota keluarga akan dihapus permanen.">
-                                @csrf
-                                @method('DELETE')
-                                <button type="submit" class="p-2 text-gray-500 hover:text-red-600" title="Hapus">
-                                    <i class="fas fa-trash"></i>
-                                </button>
-                            </form>
-                            @endif
-                        </div>
-                    </td>
-                </tr>
-                @empty
-                <tr>
-                    <td colspan="{{ Auth::user()->canManageWarga() ? 7 : 6 }}" class="px-4 py-8 text-center text-gray-500">
-                        <i class="fas fa-folder-open text-4xl mb-2"></i>
-                        <p>Belum ada data Kartu Keluarga</p>
-                        @if(Auth::user()->canManageWarga())
-                        <a href="{{ route('kk.create') }}" class="inline-flex items-center px-4 py-2 mt-4 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition shadow-sm">
-                            <i class="fas fa-plus mr-2"></i> Tambah KK Baru
-                        </a>
-                        @endif
-                    </td>
-                </tr>
-                @endforelse
-            </tbody>
-        </table>
+    <div id="kk-table-container" class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-x-auto min-h-[300px]">
+        @include('admin.kk.partials.table')
     </div>
 
     <!-- Pagination -->

@@ -97,14 +97,10 @@ class KasController extends Controller
     private function calculateSaldoAwal(int $bulan, int $tahun): float
     {
         // Total Pemasukan from Iuran before month
+        $startOfMonth = Carbon::create($tahun, $bulan, 1)->startOfMonth();
         $pemasukanIuran = Iuran::where('status', 'lunas')
-            ->where(function ($q) use ($bulan, $tahun) {
-                $q->where('tahun', '<', $tahun)
-                    ->orWhere(function ($q2) use ($bulan, $tahun) {
-                        $q2->where('tahun', $tahun)
-                            ->where('bulan', '<', $bulan);
-                    });
-            })->sum('nominal');
+            ->where('tanggal_bayar', '<', $startOfMonth)
+            ->sum('nominal');
 
         // Total Pemasukan from Denda Ronda (masuk kas) before month
         $startOfMonth = Carbon::create($tahun, $bulan, 1)->startOfMonth();
@@ -133,8 +129,8 @@ class KasController extends Controller
     {
         $query = Iuran::with('jenisIuran', 'kartuKeluarga.kepalaKeluarga')
             ->where('status', 'lunas')
-            ->where('bulan', $bulan)
-            ->where('tahun', $tahun);
+            ->whereMonth('tanggal_bayar', $bulan)
+            ->whereYear('tanggal_bayar', $tahun);
 
         if ($jenisIuranId) {
             $query->where('jenis_iuran_id', $jenisIuranId);

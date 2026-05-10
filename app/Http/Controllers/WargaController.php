@@ -99,6 +99,10 @@ class WargaController extends Controller
         $perPage = $request->get('per_page', 15);
         $warga = $query->paginate($perPage)->withQueryString();
 
+        if ($request->ajax()) {
+            return view('admin.warga.partials.table', compact('warga'));
+        }
+
         return view('admin.warga.index', compact('warga'));
     }
 

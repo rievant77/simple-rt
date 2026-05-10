@@ -63,15 +63,17 @@ class UserTest extends TestCase
 
     public function test_superuser_can_manage_warga()
     {
-        // Create permission for superuser
-        RolePermission::create([
-            'role' => 'superuser',
-            'manage_warga' => true,
-            'manage_keuangan' => true,
-            'manage_surat' => true,
-            'approve_surat' => true,
-            'manage_users' => true,
-        ]);
+        // Update or create permission for superuser
+        RolePermission::updateOrCreate(
+            ['role' => 'superuser'],
+            [
+                'manage_warga' => true,
+                'manage_keuangan' => true,
+                'manage_surat' => true,
+                'approve_surat' => true,
+                'manage_users' => true,
+            ]
+        );
 
         $user = User::factory()->create(['role' => 'superuser']);
         $this->assertTrue($user->canManageWarga());
@@ -79,14 +81,16 @@ class UserTest extends TestCase
 
     public function test_sekretaris_can_manage_warga()
     {
-        RolePermission::create([
-            'role' => 'sekretaris',
-            'manage_warga' => true,
-            'manage_keuangan' => false,
-            'manage_surat' => true,
-            'approve_surat' => false,
-            'manage_users' => false,
-        ]);
+        RolePermission::updateOrCreate(
+            ['role' => 'sekretaris'],
+            [
+                'manage_warga' => true,
+                'manage_keuangan' => false,
+                'manage_surat' => true,
+                'approve_surat' => false,
+                'manage_users' => false,
+            ]
+        );
 
         $user = User::factory()->create(['role' => 'sekretaris']);
         $this->assertTrue($user->canManageWarga());
@@ -95,14 +99,16 @@ class UserTest extends TestCase
 
     public function test_bendahara_can_manage_keuangan()
     {
-        RolePermission::create([
-            'role' => 'bendahara',
-            'manage_warga' => false,
-            'manage_keuangan' => true,
-            'manage_surat' => false,
-            'approve_surat' => false,
-            'manage_users' => false,
-        ]);
+        RolePermission::updateOrCreate(
+            ['role' => 'bendahara'],
+            [
+                'manage_warga' => false,
+                'manage_keuangan' => true,
+                'manage_surat' => false,
+                'approve_surat' => false,
+                'manage_users' => false,
+            ]
+        );
 
         $user = User::factory()->create(['role' => 'bendahara']);
         $this->assertTrue($user->canManageKeuangan());
@@ -111,14 +117,16 @@ class UserTest extends TestCase
 
     public function test_ketua_rt_can_approve_surat()
     {
-        RolePermission::create([
-            'role' => 'ketua_rt',
-            'manage_warga' => false,
-            'manage_keuangan' => false,
-            'manage_surat' => false,
-            'approve_surat' => true,
-            'manage_users' => false,
-        ]);
+        RolePermission::updateOrCreate(
+            ['role' => 'ketua_rt'],
+            [
+                'manage_warga' => false,
+                'manage_keuangan' => false,
+                'manage_surat' => false,
+                'approve_surat' => true,
+                'manage_users' => false,
+            ]
+        );
 
         $user = User::factory()->create(['role' => 'ketua_rt']);
         $this->assertTrue($user->canApproveSurat());

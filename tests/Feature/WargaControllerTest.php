@@ -20,15 +20,17 @@ class WargaControllerTest extends TestCase
     {
         parent::setUp();
 
-        // Create permission for sekretaris
-        RolePermission::create([
-            'role' => 'sekretaris',
-            'manage_warga' => true,
-            'manage_keuangan' => false,
-            'manage_surat' => true,
-            'approve_surat' => false,
-            'manage_users' => false,
-        ]);
+        // Update or create permission for sekretaris
+        RolePermission::updateOrCreate(
+            ['role' => 'sekretaris'],
+            [
+                'manage_warga' => true,
+                'manage_keuangan' => false,
+                'manage_surat' => true,
+                'approve_surat' => false,
+                'manage_users' => false,
+            ]
+        );
 
         $this->user = User::factory()->create(['role' => 'sekretaris']);
         $this->kk = KartuKeluarga::factory()->create();
@@ -72,6 +74,8 @@ class WargaControllerTest extends TestCase
         $data = [
             'kartu_keluarga_id' => $this->kk->id,
             'nik' => '3201010101000001',
+            'nama_depan' => 'Test',
+            'nama_belakang' => 'Warga Baru',
             'nama' => 'Test Warga Baru',
             'jenis_kelamin' => 'L',
             'tempat_lahir' => 'Jakarta',
@@ -79,6 +83,7 @@ class WargaControllerTest extends TestCase
             'status_tinggal' => 'tetap',
             'status_kawin' => 'belum_kawin',
             'hubungan_keluarga' => 'kepala',
+            'agama' => 'Islam',
         ];
 
         $response = $this->actingAs($this->user)->post(route('warga.store'), $data);
@@ -156,6 +161,8 @@ class WargaControllerTest extends TestCase
         $data = [
             'kartu_keluarga_id' => $this->kk->id,
             'nik' => $warga->nik,
+            'nama_depan' => 'Updated',
+            'nama_belakang' => 'Name',
             'nama' => 'Updated Name',
             'jenis_kelamin' => 'L',
             'tempat_lahir' => 'Jakarta',
@@ -163,6 +170,7 @@ class WargaControllerTest extends TestCase
             'status_tinggal' => 'tetap',
             'status_kawin' => 'belum_kawin',
             'hubungan_keluarga' => 'kepala',
+            'agama' => 'Islam',
         ];
 
         $response = $this->actingAs($this->user)->put(route('warga.update', $warga), $data);
@@ -183,14 +191,16 @@ class WargaControllerTest extends TestCase
 
     public function test_unauthorized_user_cannot_access_warga()
     {
-        RolePermission::create([
-            'role' => 'bendahara',
-            'manage_warga' => false,
-            'manage_keuangan' => true,
-            'manage_surat' => false,
-            'approve_surat' => false,
-            'manage_users' => false,
-        ]);
+        RolePermission::updateOrCreate(
+            ['role' => 'bendahara'],
+            [
+                'manage_warga' => false,
+                'manage_keuangan' => true,
+                'manage_surat' => false,
+                'approve_surat' => false,
+                'manage_users' => false,
+            ]
+        );
 
         $bendahara = User::factory()->create(['role' => 'bendahara']);
 
