@@ -27,7 +27,7 @@ class JenisIuranController extends Controller
         $validated = $request->validate([
             'nama' => 'required|string|max:255',
             'nominal' => 'required|numeric|min:0',
-            'periode' => 'required|in:bulan,minggu',
+            'periode' => 'required|in:bulan,minggu,hari',
             'deskripsi' => 'nullable|string',
             'is_active' => 'boolean',
         ]);

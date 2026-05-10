@@ -29,9 +29,12 @@
                     <div>
                         <p class="text-gray-500">Periode</p>
                         <p class="font-medium text-gray-900">
-                            {{ \Carbon\Carbon::create()->month($iuran->bulan)->isoFormat('MMMM') }} {{ $iuran->tahun }}
-                            @if($iuran->minggu > 0)
-                                <br><span class="text-xs bg-blue-100 text-blue-800 px-2 py-0.5 rounded-full">Minggu Ke-{{ $iuran->minggu }}</span>
+                            @if($iuran->jenisIuran->periode === 'hari')
+                                {{ $iuran->tanggal ? $iuran->tanggal->format('d F Y') : '-' }}
+                            @elseif($iuran->jenisIuran->periode === 'minggu')
+                                Minggu Ke-{{ $iuran->minggu }}, {{ \Carbon\Carbon::create()->month($iuran->bulan)->isoFormat('MMMM') }} {{ $iuran->tahun }}
+                            @else
+                                {{ \Carbon\Carbon::create()->month($iuran->bulan)->isoFormat('MMMM') }} {{ $iuran->tahun }}
                             @endif
                         </p>
                     </div>

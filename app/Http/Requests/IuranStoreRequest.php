@@ -22,6 +22,7 @@ class IuranStoreRequest extends FormRequest
             'nominal' => 'required|numeric|min:0',
             'status' => 'required|in:lunas,belum_bayar',
             'tanggal_bayar' => 'nullable|date',
+            'tanggal' => 'nullable|date',
             'catatan' => 'nullable|string|max:255',
         ];
     }

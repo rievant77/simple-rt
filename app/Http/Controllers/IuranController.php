@@ -18,11 +18,28 @@ class IuranController extends Controller
     {
         $bulan = (int) $request->get('bulan', Carbon::now()->month);
         $tahun = (int) $request->get('tahun', Carbon::now()->year);
+        $minggu = (int) $request->get('minggu', 0);
+        $tanggal = $request->get('tanggal', Carbon::now()->format('Y-m-d'));
         $jenisIuranId = $request->get('jenis_iuran');
 
-        $query = Iuran::with(['kartuKeluarga.kepalaKeluarga', 'jenisIuran'])
-            ->where('bulan', $bulan)
-            ->where('tahun', $tahun);
+        $selectedJenis = null;
+        if ($jenisIuranId) {
+            $selectedJenis = JenisIuran::find($jenisIuranId);
+        }
+
+        $query = Iuran::with(['kartuKeluarga.kepalaKeluarga', 'jenisIuran']);
+
+        // Filter based on period
+        if ($selectedJenis && $selectedJenis->periode === 'hari') {
+            $query->whereDate('tanggal', $tanggal);
+        } elseif ($selectedJenis && $selectedJenis->periode === 'minggu') {
+            $query->where('bulan', $bulan)->where('tahun', $tahun);
+            if ($minggu > 0) {
+                $query->where('minggu', $minggu);
+            }
+        } else {
+            $query->where('bulan', $bulan)->where('tahun', $tahun);
+        }
 
         // Filter by jenis iuran
         if ($request->filled('jenis_iuran')) {
@@ -54,12 +71,21 @@ class IuranController extends Controller
             $query->orderBy('status', 'asc');
         }
 
-        $perPage = $request->get('per_page', 20);
+        $perPage = $request->get('per_page', 100);
         $iuran = $query->paginate($perPage)->withQueryString();
         $jenisIuran = JenisIuran::where('is_active', true)->get();
 
         // Build base query for summary stats
-        $summaryQuery = Iuran::where('bulan', $bulan)->where('tahun', $tahun);
+        $summaryQuery = Iuran::query();
+        if ($selectedJenis && $selectedJenis->periode === 'hari') {
+            $summaryQuery->whereDate('tanggal', $tanggal);
+        } else {
+            $summaryQuery->where('bulan', $bulan)->where('tahun', $tahun);
+            if ($selectedJenis && $selectedJenis->periode === 'minggu' && $minggu > 0) {
+                $summaryQuery->where('minggu', $minggu);
+            }
+        }
+
         if ($request->filled('jenis_iuran')) {
             $summaryQuery->where('jenis_iuran_id', $jenisIuranId);
         }
@@ -72,15 +98,18 @@ class IuranController extends Controller
         // Get summary per jenis iuran for breakdown cards
         $summaryPerJenis = JenisIuran::where('is_active', true)
             ->withCount([
-                'iuran as lunas_count' => function ($q) use ($bulan, $tahun) {
-                    $q->where('bulan', $bulan)->where('tahun', $tahun)->where('status', 'lunas');
+                'iuran as lunas_count' => function ($q) use ($bulan, $tahun, $minggu, $tanggal) {
+                    $q->where('status', 'lunas');
+                    $q->where('bulan', $bulan)->where('tahun', $tahun);
                 },
                 'iuran as belum_bayar_count' => function ($q) use ($bulan, $tahun) {
-                    $q->where('bulan', $bulan)->where('tahun', $tahun)->where('status', 'belum_bayar');
+                    $q->where('status', 'belum_bayar')
+                      ->where('bulan', $bulan)->where('tahun', $tahun);
                 }
             ])
             ->withSum(['iuran as total_lunas' => function ($q) use ($bulan, $tahun) {
-                $q->where('bulan', $bulan)->where('tahun', $tahun)->where('status', 'lunas');
+                $q->where('status', 'lunas')
+                  ->where('bulan', $bulan)->where('tahun', $tahun);
             }], 'nominal')
             ->get();
 
@@ -89,12 +118,15 @@ class IuranController extends Controller
             'jenisIuran',
             'bulan',
             'tahun',
+            'minggu',
+            'tanggal',
             'totalKK',
             'lunas',
             'belumBayar',
             'totalPemasukan',
             'summaryPerJenis',
-            'jenisIuranId'
+            'jenisIuranId',
+            'selectedJenis'
         ));
     }
 
@@ -113,21 +145,28 @@ class IuranController extends Controller
             $validated = $request->validated();
             $validated['minggu'] = $validated['minggu'] ?? 0;
 
-            // Check if already exists
-            $exists = Iuran::where('kartu_keluarga_id', $validated['kartu_keluarga_id'])
-                ->where('jenis_iuran_id', $validated['jenis_iuran_id'])
-                ->where('bulan', $validated['bulan'])
-                ->where('tahun', $validated['tahun'])
-                ->where('minggu', $validated['minggu'])
-                ->exists();
+            $jenisIuran = JenisIuran::find($validated['jenis_iuran_id']);
+            if ($jenisIuran->periode === 'hari') {
+                $date = Carbon::parse($validated['tanggal']);
+                $validated['bulan'] = $date->month;
+                $validated['tahun'] = $date->year;
+                $validated['minggu'] = 0;
+            }
 
-            if ($exists) {
-                $msg = 'Data iuran untuk KK, bulan, tahun';
-                if ($validated['minggu'] > 0) {
-                    $msg .= ', dan minggu ke-' . $validated['minggu'];
-                }
-                $msg .= ' ini sudah ada.';
-                return back()->withInput()->with('error', $msg);
+            // Check if already exists
+            $query = Iuran::where('kartu_keluarga_id', $validated['kartu_keluarga_id'])
+                ->where('jenis_iuran_id', $validated['jenis_iuran_id']);
+
+            if ($jenisIuran->periode === 'hari') {
+                $query->whereDate('tanggal', $validated['tanggal']);
+            } else {
+                $query->where('bulan', $validated['bulan'])
+                    ->where('tahun', $validated['tahun'])
+                    ->where('minggu', $validated['minggu']);
+            }
+
+            if ($query->exists()) {
+                return back()->withInput()->with('error', 'Data iuran untuk KK dan periode ini sudah ada.');
             }
 
             if ($validated['status'] === 'lunas' && empty($validated['tanggal_bayar'])) {
@@ -246,30 +285,39 @@ class IuranController extends Controller
         try {
             $bulan = $request->get('bulan');
             $tahun = $request->get('tahun', date('Y'));
+            $minggu = $request->get('minggu');
+            $tanggal = $request->get('tanggal');
             $jenisIuranId = $request->get('jenis_iuran');
 
             $namaBulan = [
-                1 => 'Januari',
-                2 => 'Februari',
-                3 => 'Maret',
-                4 => 'April',
-                5 => 'Mei',
-                6 => 'Juni',
-                7 => 'Juli',
-                8 => 'Agustus',
-                9 => 'September',
-                10 => 'Oktober',
-                11 => 'November',
-                12 => 'Desember'
+                1 => 'Januari', 2 => 'Februari', 3 => 'Maret', 4 => 'April', 5 => 'Mei', 6 => 'Juni',
+                7 => 'Juli', 8 => 'Agustus', 9 => 'September', 10 => 'Oktober', 11 => 'November', 12 => 'Desember'
             ];
 
             // Build query
             $query = Iuran::with(['kartuKeluarga.kepalaKeluarga', 'jenisIuran']);
 
-            if ($bulan) {
-                $query->where('bulan', $bulan);
+            if ($tanggal) {
+                $query->whereDate('tanggal', $tanggal);
+                $periode = Carbon::parse($tanggal)->format('d/m/Y');
+            } else {
+                if ($bulan) {
+                    $query->where('bulan', $bulan);
+                }
+                $query->where('tahun', $tahun);
+                
+                if ($minggu) {
+                    $query->where('minggu', $minggu);
+                }
+
+                $periode = $bulan
+                    ? $namaBulan[$bulan] . ' ' . $tahun
+                    : 'Tahun ' . $tahun;
+                
+                if ($minggu) {
+                    $periode .= " (Minggu {$minggu})";
+                }
             }
-            $query->where('tahun', $tahun);
 
             if ($jenisIuranId) {
                 $query->where('jenis_iuran_id', $jenisIuranId);
@@ -283,11 +331,6 @@ class IuranController extends Controller
                 $jenis = JenisIuran::find($jenisIuranId);
                 $jenisNama = $jenis ? $jenis->nama : '';
             }
-
-            // Build periode string
-            $periode = $bulan
-                ? $namaBulan[$bulan] . ' ' . $tahun
-                : 'Tahun ' . $tahun;
 
             // Summary stats
             $totalData = $data->count();
@@ -427,6 +470,115 @@ class IuranController extends Controller
         } catch (\Exception $e) {
             Log::error('Error exporting rekap mingguan: ' . $e->getMessage());
             return back()->with('error', 'Terjadi kesalahan saat mengekspor rekap mingguan.');
+        }
+    }
+
+    public function massGenerate(Request $request)
+    {
+        try {
+            $bulan = (int) $request->get('bulan', Carbon::now()->month);
+            $tahun = (int) $request->get('tahun', Carbon::now()->year);
+            $minggu = (int) $request->get('minggu', 0);
+            $tanggal = $request->get('tanggal');
+            $jenisIuranId = $request->get('jenis_iuran');
+
+            if (!$jenisIuranId) {
+                return back()->with('error', 'Pilih jenis iuran terlebih dahulu.');
+            }
+
+            $jenisIuran = JenisIuran::findOrFail($jenisIuranId);
+            $allKK = KartuKeluarga::all();
+            $count = 0;
+
+            foreach ($allKK as $kk) {
+                $query = Iuran::where('kartu_keluarga_id', $kk->id)
+                    ->where('jenis_iuran_id', $jenisIuranId);
+
+                if ($jenisIuran->periode === 'hari') {
+                    if (!$tanggal) continue;
+                    $query->whereDate('tanggal', $tanggal);
+                } elseif ($jenisIuran->periode === 'minggu') {
+                    $query->where('bulan', $bulan)->where('tahun', $tahun)->where('minggu', $minggu);
+                } else {
+                    $query->where('bulan', $bulan)->where('tahun', $tahun);
+                }
+
+                $exists = $query->exists();
+
+                if (!$exists) {
+                    Iuran::create([
+                        'kartu_keluarga_id' => $kk->id,
+                        'jenis_iuran_id' => $jenisIuranId,
+                        'bulan' => $bulan,
+                        'tahun' => $tahun,
+                        'minggu' => $jenisIuran->periode === 'minggu' ? $minggu : 0,
+                        'tanggal' => $jenisIuran->periode === 'hari' ? $tanggal : null,
+                        'nominal' => $jenisIuran->nominal,
+                        'status' => 'belum_bayar',
+                    ]);
+                    $count++;
+                }
+            }
+
+            $periodeStr = $jenisIuran->periode === 'hari' ? $tanggal : ($jenisIuran->periode === 'minggu' ? "Minggu {$minggu}, {$bulan}/{$tahun}" : "{$bulan}/{$tahun}");
+            ActivityLog::log('generate', "Generate data iuran {$jenisIuran->nama} periode {$periodeStr} untuk {$count} KK");
+
+            return back()->with('success', "Berhasil membuat {$count} data iuran baru.");
+        } catch (\Exception $e) {
+            Log::error('Error mass generating iuran: ' . $e->getMessage());
+            return back()->with('error', 'Terjadi kesalahan saat generate data.');
+        }
+    }
+
+    public function quickToggle(Iuran $iuran)
+    {
+        try {
+            $oldStatus = $iuran->status;
+            $newStatus = $oldStatus === 'lunas' ? 'belum_bayar' : 'lunas';
+
+            $iuran->update([
+                'status' => $newStatus,
+                'tanggal_bayar' => $newStatus === 'lunas' ? Carbon::now() : null
+            ]);
+
+            ActivityLog::logUpdate($iuran, ['status' => $oldStatus], "Toggle status iuran ke {$newStatus}");
+
+            return response()->json([
+                'success' => true,
+                'status' => $newStatus,
+                'message' => 'Status iuran berhasil diperbarui.'
+            ]);
+        } catch (\Exception $e) {
+            Log::error('Error quick toggling iuran: ' . $e->getMessage());
+            return response()->json(['success' => false, 'message' => 'Terjadi kesalahan.'], 500);
+        }
+    }
+
+    public function bulkPay(Request $request)
+    {
+        try {
+            $validated = $request->validate([
+                'ids' => 'required|array',
+                'ids.*' => 'exists:iuran,id',
+            ]);
+
+            $count = Iuran::whereIn('id', $validated['ids'])
+                ->where('status', '!=', 'lunas')
+                ->count();
+
+            Iuran::whereIn('id', $validated['ids'])
+                ->where('status', '!=', 'lunas')
+                ->update([
+                    'status' => 'lunas',
+                    'tanggal_bayar' => Carbon::now()
+                ]);
+
+            ActivityLog::log('bulk_pay', "Pembayaran massal untuk " . count($validated['ids']) . " data iuran");
+
+            return response()->json(['success' => true, 'message' => $count . ' data iuran berhasil dibayar.']);
+        } catch (\Exception $e) {
+            Log::error('Error bulk paying iuran: ' . $e->getMessage());
+            return response()->json(['success' => false, 'message' => 'Terjadi kesalahan.'], 500);
         }
     }
 }

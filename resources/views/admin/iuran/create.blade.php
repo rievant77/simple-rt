@@ -41,10 +41,10 @@
                         </div>
 
                         <!-- Periode -->
-                        <div class="grid grid-cols-2 gap-4">
-                            <div>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div id="bulan_wrapper">
                                 <label class="block text-sm font-medium text-gray-700 mb-1">Bulan <span class="text-red-500">*</span></label>
-                                <select name="bulan" required class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                                <select name="bulan" id="bulan" required class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
                                     @foreach(range(1, 12) as $m)
                                         <option value="{{ $m }}" {{ old('bulan', date('n')) == $m ? 'selected' : '' }}>
                                             {{ \Carbon\Carbon::create()->month($m)->isoFormat('MMMM') }}
@@ -52,13 +52,19 @@
                                     @endforeach
                                 </select>
                             </div>
-                            <div>
+                            <div id="tahun_wrapper">
                                 <label class="block text-sm font-medium text-gray-700 mb-1">Tahun <span class="text-red-500">*</span></label>
-                                <select name="tahun" required class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                                <select name="tahun" id="tahun" required class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
                                     @foreach(range(date('Y'), date('Y')-1) as $y)
                                         <option value="{{ $y }}" {{ old('tahun', date('Y')) == $y ? 'selected' : '' }}>{{ $y }}</option>
                                     @endforeach
                                 </select>
+                            </div>
+                            <!-- Target Tanggal (For Daily) -->
+                            <div id="tanggal_target_wrapper" class="md:col-span-2" style="display: none;">
+                                <label class="block text-sm font-medium text-gray-700 mb-1">Target Tanggal <span class="text-red-500">*</span></label>
+                                <input type="date" name="tanggal" id="tanggal_target" value="{{ old('tanggal', date('Y-m-d')) }}"
+                                    class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
                             </div>
                         </div>
 
@@ -165,6 +171,10 @@
             const nominalInput = document.getElementById('nominal');
             const mingguWrapper = document.getElementById('minggu_wrapper');
             const mingguInput = document.getElementById('minggu');
+            const tanggalTargetWrapper = document.getElementById('tanggal_target_wrapper');
+            const tanggalTargetInput = document.getElementById('tanggal_target');
+            const bulanWrapper = document.getElementById('bulan_wrapper');
+            const tahunWrapper = document.getElementById('tahun_wrapper');
 
             const selectedOption = select.options[select.selectedIndex];
 
@@ -173,19 +183,32 @@
                 nominalInput.value = selectedOption.dataset.nominal;
                 nominalInput.dispatchEvent(new Event('input'));
 
-                // Toggle minggu input
-                if (selectedOption.dataset.periode === 'minggu') {
+                const periode = selectedOption.dataset.periode;
+
+                // Reset visibility
+                mingguWrapper.style.display = 'none';
+                tanggalTargetWrapper.style.display = 'none';
+                bulanWrapper.style.display = 'block';
+                tahunWrapper.style.display = 'block';
+                
+                if (periode === 'minggu') {
                     mingguWrapper.style.display = 'block';
                     mingguInput.required = true;
-                    if (mingguInput.value == 0) mingguInput.value = 1; // Default to week 1
+                    if (mingguInput.value == 0) mingguInput.value = 1;
+                } else if (periode === 'hari') {
+                    tanggalTargetWrapper.style.display = 'block';
+                    tanggalTargetInput.required = true;
+                    bulanWrapper.style.display = 'none';
+                    tahunWrapper.style.display = 'none';
                 } else {
-                    mingguWrapper.style.display = 'none';
                     mingguInput.required = false;
                     mingguInput.value = 0;
+                    tanggalTargetInput.required = false;
                 }
             } else {
                 nominalInput.value = '';
                 mingguWrapper.style.display = 'none';
+                tanggalTargetWrapper.style.display = 'none';
             }
         }
 

@@ -18,12 +18,14 @@ class Iuran extends Model
         'nominal',
         'status',
         'tanggal_bayar',
+        'tanggal',
         'catatan',
     ];
 
     protected $casts = [
         'nominal' => 'decimal:0',
         'tanggal_bayar' => 'date',
+        'tanggal' => 'date',
     ];
 
     public function kartuKeluarga(): BelongsTo

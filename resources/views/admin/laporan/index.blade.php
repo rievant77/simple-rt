@@ -157,8 +157,38 @@
             </div>
         </div>
 
-        <!-- Gender / Status Chart -->
+        <!-- Pemasukan per Jenis -->
         <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+            <h3 class="text-lg font-bold text-gray-900 mb-4">Breakdown Pemasukan Iuran ({{ $selectedYear }})</h3>
+            <div class="space-y-4 max-h-64 overflow-y-auto pr-2">
+                @forelse($pemasukanPerJenis as $item)
+                    <div class="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+                        <div class="flex items-center">
+                            <div class="w-8 h-8 rounded-full bg-indigo-100 flex items-center justify-center text-indigo-600 mr-3">
+                                <i class="fas fa-hand-holding-usd text-xs"></i>
+                            </div>
+                            <div>
+                                <p class="text-sm font-bold text-gray-800">{{ $item->jenisIuran->nama }}</p>
+                                <p class="text-[10px] text-gray-500 uppercase">{{ $item->jenisIuran->periode }} | {{ $item->count }} Transaksi</p>
+                            </div>
+                        </div>
+                        <div class="text-right">
+                            <p class="text-sm font-bold text-gray-900">Rp {{ number_format($item->total, 0, ',', '.') }}</p>
+                        </div>
+                    </div>
+                @empty
+                    <div class="text-center py-8 text-gray-500 italic">
+                        Belum ada data pemasukan untuk tahun ini.
+                    </div>
+                @endforelse
+            </div>
+        </div>
+    </div>
+
+    <!-- Additional Charts -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
+        <!-- Gender / Status Chart -->
+        <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6 lg:col-span-1">
             <div class="flex justify-between items-center mb-4">
                 <h3 class="text-lg font-bold text-gray-900">Status Pernikahan</h3>
             </div>

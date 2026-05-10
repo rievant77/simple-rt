@@ -73,6 +73,18 @@ class LaporanController extends Controller
             ->pluck('total', 'bulan')
             ->toArray();
 
+        // Income breakdown per Jenis Iuran
+        $pemasukanPerJenis = Iuran::with('jenisIuran')
+            ->select(
+                'jenis_iuran_id',
+                DB::raw('SUM(nominal) as total'),
+                DB::raw('COUNT(*) as count')
+            )
+            ->where('tahun', $year)
+            ->where('status', 'lunas')
+            ->groupBy('jenis_iuran_id')
+            ->get();
+
         // Expenses per month
         $pengeluaranBulanan = Pengeluaran::select(
             DB::raw('MONTH(tanggal) as bulan'),
@@ -119,7 +131,8 @@ class LaporanController extends Controller
             'ceraiHidup',
             'ceraiMati',
             'selectedYear',
-            'availableYears'
+            'availableYears',
+            'pemasukanPerJenis'
         ));
     }
 

@@ -200,6 +200,9 @@ Route::middleware(['auth', 'verified', 'sanitize', 'throttle.form'])->group(func
         Route::get('iuran-export-pdf', [IuranController::class, 'exportPdf'])->name('iuran.exportPdf');
         Route::get('iuran-rekap-mingguan', [IuranController::class, 'exportRekapMingguan'])->name('iuran.rekapMingguan');
         Route::post('iuran/bulk-destroy', [IuranController::class, 'bulkDestroy'])->name('iuran.bulkDestroy');
+        Route::post('iuran/bulk-pay', [IuranController::class, 'bulkPay'])->name('iuran.bulkPay');
+        Route::post('iuran/mass-generate', [IuranController::class, 'massGenerate'])->name('iuran.massGenerate');
+        Route::post('iuran/{iuran}/toggle-status', [IuranController::class, 'quickToggle'])->name('iuran.quickToggle');
     });
     Route::middleware(['permission:view_keuangan'])->group(function () {
         Route::get('iuran', [IuranController::class, 'index'])->name('iuran.index');

@@ -26,6 +26,7 @@
                         <select name="periode" required class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
                             <option value="bulan" {{ old('periode') == 'bulan' ? 'selected' : '' }}>Bulanan</option>
                             <option value="minggu" {{ old('periode') == 'minggu' ? 'selected' : '' }}>Mingguan</option>
+                            <option value="hari" {{ old('periode') == 'hari' ? 'selected' : '' }}>Harian</option>
                         </select>
                     </div>
 
