@@ -24,7 +24,7 @@
 <div class="flex items-center justify-between mb-4">
     <div class="flex items-center space-x-2">
         <span class="text-sm text-gray-700">Tampilkan</span>
-        <select @change="perPage = $el.value; loadPage()" class="form-select text-sm border-gray-300 rounded-lg shadow-sm focus:border-indigo-300 focus:ring focus:ring-indigo-200 focus:ring-opacity-50">
+        <select data-no-select2 @change="perPage = Number($el.value); loadPage()" class="form-select text-sm border-gray-300 rounded-lg shadow-sm focus:border-indigo-300 focus:ring focus:ring-indigo-200 focus:ring-opacity-50">
             <option value="15" {{ request('per_page') == 15 ? 'selected' : '' }}>15</option>
             <option value="25" {{ request('per_page') == 25 ? 'selected' : '' }}>25</option>
             <option value="50" {{ request('per_page') == 50 ? 'selected' : '' }}>50</option>
@@ -39,7 +39,84 @@
     <div id="page-ids" data-ids="{{ json_encode($warga->pluck('id')) }}" class="hidden"></div>
 </div>
 
-<div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-x-auto">
+<div class="md:hidden space-y-3">
+    @forelse($warga as $w)
+        <article class="bg-white rounded-xl shadow-sm border border-gray-200 p-4"
+            :class="{ 'ring-2 ring-blue-300 bg-blue-50': selectedIds.includes({{ $w->id }}) }">
+            <div class="flex items-start justify-between gap-3">
+                <div class="flex items-center min-w-0">
+                    @if($w->foto)
+                        <img class="h-10 w-10 rounded-full object-cover mr-3 border border-gray-200"
+                            src="{{ asset('uploads/' . $w->foto) }}" alt="{{ $w->nama_lengkap }}"
+                            onerror="this.onerror=null; this.src='https://ui-avatars.com/api/?name={{ urlencode($w->nama_lengkap) }}&background=random&size=64&bold=true'">
+                    @else
+                        <img class="h-10 w-10 rounded-full object-cover mr-3 border border-gray-200"
+                            src="https://ui-avatars.com/api/?name={{ urlencode($w->nama_lengkap) }}&background=random&size=64&bold=true"
+                            alt="{{ $w->nama_lengkap }}">
+                    @endif
+                    <div class="min-w-0">
+                        <p class="text-sm font-semibold text-gray-900 truncate">{{ $w->nama_lengkap }}</p>
+                        <p class="text-xs text-gray-500">NIK: <span class="font-mono">{{ $w->nik }}</span></p>
+                    </div>
+                </div>
+                @if(Auth::user()->canManageWarga())
+                    <input type="checkbox" :checked="selectedIds.includes({{ $w->id }})"
+                        @click.stop="toggleItem({{ $w->id }})"
+                        class="w-5 h-5 mt-0.5 text-blue-600 border-gray-300 rounded focus:ring-blue-500">
+                @endif
+            </div>
+
+            <div class="mt-3 grid grid-cols-2 gap-2 text-xs">
+                <div class="bg-gray-50 rounded-lg px-3 py-2">
+                    <span class="text-gray-500">L/P</span>
+                    <p class="font-medium text-gray-800">{{ $w->jenis_kelamin }}</p>
+                </div>
+                <div class="bg-gray-50 rounded-lg px-3 py-2">
+                    <span class="text-gray-500">Usia</span>
+                    <p class="font-medium text-gray-800">{{ $w->usia }} th</p>
+                </div>
+                <div class="bg-gray-50 rounded-lg px-3 py-2">
+                    <span class="text-gray-500">No. HP</span>
+                    <p class="font-medium text-gray-800 truncate">{{ $w->no_hp ?? '-' }}</p>
+                </div>
+                <div class="bg-gray-50 rounded-lg px-3 py-2">
+                    <span class="text-gray-500">Status</span>
+                    <p class="font-medium text-gray-800">{{ ucfirst($w->status_tinggal) }}</p>
+                </div>
+            </div>
+
+            <div class="mt-3 flex flex-wrap gap-2">
+                <a href="{{ route('warga.show', $w) }}"
+                    class="inline-flex items-center px-3 py-1.5 text-xs font-medium rounded-lg bg-blue-50 text-blue-700 hover:bg-blue-100">
+                    <i class="fas fa-eye mr-1.5"></i>Lihat
+                </a>
+                @if(Auth::user()->canManageWarga())
+                    <a href="{{ route('warga.edit', $w) }}"
+                        class="inline-flex items-center px-3 py-1.5 text-xs font-medium rounded-lg bg-amber-50 text-amber-700 hover:bg-amber-100">
+                        <i class="fas fa-edit mr-1.5"></i>Ubah
+                    </a>
+                    <form action="{{ route('warga.destroy', $w) }}" method="POST" class="inline"
+                        data-confirm-delete="true" data-title="Hapus Warga?"
+                        data-text="Data warga {{ $w->nama_lengkap }} akan dihapus permanen.">
+                        @csrf
+                        @method('DELETE')
+                        <button type="submit"
+                            class="inline-flex items-center px-3 py-1.5 text-xs font-medium rounded-lg bg-red-50 text-red-700 hover:bg-red-100">
+                            <i class="fas fa-trash mr-1.5"></i>Hapus
+                        </button>
+                    </form>
+                @endif
+            </div>
+        </article>
+    @empty
+        <div class="bg-white rounded-xl shadow-sm border border-gray-200 px-4 py-8 text-center text-gray-500">
+            <i class="fas fa-users text-4xl mb-2"></i>
+            <p>Belum ada data warga</p>
+        </div>
+    @endforelse
+</div>
+
+<div class="hidden md:block bg-white rounded-xl shadow-sm border border-gray-200 overflow-x-auto">
     <table class="w-full min-w-[800px]">
         <thead class="bg-gray-50">
             <tr>

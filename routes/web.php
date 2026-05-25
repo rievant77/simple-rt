@@ -201,6 +201,7 @@ Route::middleware(['auth', 'verified', 'sanitize', 'throttle.form'])->group(func
         Route::get('iuran-rekap-mingguan', [IuranController::class, 'exportRekapMingguan'])->name('iuran.rekapMingguan');
         Route::post('iuran/bulk-destroy', [IuranController::class, 'bulkDestroy'])->name('iuran.bulkDestroy');
         Route::post('iuran/bulk-pay', [IuranController::class, 'bulkPay'])->name('iuran.bulkPay');
+        Route::post('iuran/{iuran}/pay', [IuranController::class, 'pay'])->name('iuran.pay');
         Route::post('iuran/mass-generate', [IuranController::class, 'massGenerate'])->name('iuran.massGenerate');
         Route::post('iuran/{iuran}/toggle-status', [IuranController::class, 'quickToggle'])->name('iuran.quickToggle');
     });

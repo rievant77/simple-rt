@@ -83,7 +83,11 @@ class KartuKeluargaController extends Controller
             ->orderBy('warga.nama_belakang', 'asc');
         }
 
-        $perPage = $request->get('per_page', 15);
+        $allowedPerPage = [15, 25, 50, 100];
+        $perPage = (int) $request->get('per_page', 15);
+        if (!in_array($perPage, $allowedPerPage, true)) {
+            $perPage = 15;
+        }
         $kartuKeluarga = $query->paginate($perPage)->withQueryString();
 
         if ($request->ajax()) {

@@ -69,6 +69,9 @@
             });
             const html = await response.text();
             document.getElementById('kk-table-container').innerHTML = html;
+            if (window.Alpine) {
+                window.Alpine.initTree(document.getElementById('kk-table-container'));
+            }
             window.history.pushState({}, '', targetUrl.toString());
 
             // Update IDs from hidden partial data
@@ -228,8 +231,7 @@
     <!-- Per Page Selector & Table -->
     <div class="flex items-center justify-between mb-4">
         <div class="flex items-center">
-            <select x-model="perPage" @change="loadPage()" class="px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 mr-3">
-                <option value="10">10 per hal</option>
+            <select data-no-select2 x-model="perPage" @change="perPage = Number($event.target.value); loadPage()" class="px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 mr-3">
                 <option value="15">15 per hal</option>
                 <option value="25">25 per hal</option>
                 <option value="50">50 per hal</option>
@@ -244,11 +246,6 @@
     <!-- Table View -->
     <div id="kk-table-container" class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-x-auto min-h-[300px]">
         @include('admin.kk.partials.table')
-    </div>
-
-    <!-- Pagination -->
-    <div class="mt-6">
-        {{ $kartuKeluarga->links() }}
     </div>
 
     <!-- Floating Bulk Action Bar -->

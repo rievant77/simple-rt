@@ -8,8 +8,10 @@ use App\Models\JenisIuran;
 use App\Models\ActivityLog;
 use App\Http\Requests\IuranStoreRequest;
 use App\Http\Requests\IuranUpdateRequest;
+use App\Services\IuranPaymentService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Schema;
 use Carbon\Carbon;
 
 class IuranController extends Controller
@@ -71,9 +73,14 @@ class IuranController extends Controller
             $query->orderBy('status', 'asc');
         }
 
-        $perPage = $request->get('per_page', 100);
+        $allowedPerPage = [15, 25, 50, 100];
+        $perPage = (int) $request->get('per_page', 15);
+        if (!in_array($perPage, $allowedPerPage, true)) {
+            $perPage = 15;
+        }
         $iuran = $query->paginate($perPage)->withQueryString();
         $jenisIuran = JenisIuran::where('is_active', true)->get();
+        $hasTerbayarColumn = Schema::hasColumn('iuran', 'terbayar');
 
         // Build base query for summary stats
         $summaryQuery = Iuran::query();
@@ -93,10 +100,12 @@ class IuranController extends Controller
         $totalKK = KartuKeluarga::count();
         $lunas = (clone $summaryQuery)->where('status', 'lunas')->count();
         $belumBayar = (clone $summaryQuery)->where('status', 'belum_bayar')->count();
-        $totalPemasukan = (clone $summaryQuery)->where('status', 'lunas')->sum('nominal');
+        $totalPemasukan = $hasTerbayarColumn
+            ? (clone $summaryQuery)->sum('terbayar')
+            : (clone $summaryQuery)->where('status', 'lunas')->sum('nominal');
 
         // Get summary per jenis iuran for breakdown cards
-        $summaryPerJenis = JenisIuran::where('is_active', true)
+        $summaryPerJenisQuery = JenisIuran::where('is_active', true)
             ->withCount([
                 'iuran as lunas_count' => function ($q) use ($bulan, $tahun, $minggu, $tanggal) {
                     $q->where('status', 'lunas');
@@ -106,12 +115,20 @@ class IuranController extends Controller
                     $q->where('status', 'belum_bayar')
                       ->where('bulan', $bulan)->where('tahun', $tahun);
                 }
-            ])
-            ->withSum(['iuran as total_lunas' => function ($q) use ($bulan, $tahun) {
+            ]);
+
+        if ($hasTerbayarColumn) {
+            $summaryPerJenisQuery->withSum(['iuran as total_lunas' => function ($q) use ($bulan, $tahun) {
+                $q->where('bulan', $bulan)->where('tahun', $tahun);
+            }], 'terbayar');
+        } else {
+            $summaryPerJenisQuery->withSum(['iuran as total_lunas' => function ($q) use ($bulan, $tahun) {
                 $q->where('status', 'lunas')
-                  ->where('bulan', $bulan)->where('tahun', $tahun);
-            }], 'nominal')
-            ->get();
+                    ->where('bulan', $bulan)->where('tahun', $tahun);
+            }], 'nominal');
+        }
+
+        $summaryPerJenis = $summaryPerJenisQuery->get();
 
         return view('admin.iuran.index', compact(
             'iuran',
@@ -126,7 +143,8 @@ class IuranController extends Controller
             'totalPemasukan',
             'summaryPerJenis',
             'jenisIuranId',
-            'selectedJenis'
+            'selectedJenis',
+            'hasTerbayarColumn'
         ));
     }
 
@@ -172,6 +190,9 @@ class IuranController extends Controller
             if ($validated['status'] === 'lunas' && empty($validated['tanggal_bayar'])) {
                 $validated['tanggal_bayar'] = Carbon::now();
             }
+            $validated['terbayar'] = $validated['status'] === 'lunas'
+                ? (float) $validated['nominal']
+                : 0;
 
             $iuran = Iuran::create($validated);
 
@@ -201,6 +222,17 @@ class IuranController extends Controller
 
             if ($validated['status'] === 'lunas' && empty($validated['tanggal_bayar'])) {
                 $validated['tanggal_bayar'] = Carbon::now();
+            }
+            if ($validated['status'] === 'lunas') {
+                $validated['terbayar'] = (float) $validated['nominal'];
+            } else {
+                $validated['terbayar'] = min((float) $iuran->terbayar, (float) $validated['nominal']);
+                if ((float) $validated['terbayar'] >= (float) $validated['nominal']) {
+                    $validated['status'] = 'lunas';
+                    $validated['tanggal_bayar'] = $validated['tanggal_bayar'] ?? Carbon::now();
+                } elseif ((float) $validated['terbayar'] <= 0) {
+                    $validated['tanggal_bayar'] = null;
+                }
             }
 
             $iuran->update($validated);
@@ -514,6 +546,7 @@ class IuranController extends Controller
                         'minggu' => $jenisIuran->periode === 'minggu' ? $minggu : 0,
                         'tanggal' => $jenisIuran->periode === 'hari' ? $tanggal : null,
                         'nominal' => $jenisIuran->nominal,
+                        'terbayar' => 0,
                         'status' => 'belum_bayar',
                     ]);
                     $count++;
@@ -538,7 +571,8 @@ class IuranController extends Controller
 
             $iuran->update([
                 'status' => $newStatus,
-                'tanggal_bayar' => $newStatus === 'lunas' ? Carbon::now() : null
+                'tanggal_bayar' => $newStatus === 'lunas' ? Carbon::now() : null,
+                'terbayar' => $newStatus === 'lunas' ? (float) $iuran->nominal : 0,
             ]);
 
             ActivityLog::logUpdate($iuran, ['status' => $oldStatus], "Toggle status iuran ke {$newStatus}");
@@ -562,23 +596,99 @@ class IuranController extends Controller
                 'ids.*' => 'exists:iuran,id',
             ]);
 
-            $count = Iuran::whereIn('id', $validated['ids'])
-                ->where('status', '!=', 'lunas')
-                ->count();
+            $paymentService = app(IuranPaymentService::class);
+            $count = 0;
+            $totalNominal = 0;
+            $paidAt = Carbon::now();
 
-            Iuran::whereIn('id', $validated['ids'])
-                ->where('status', '!=', 'lunas')
-                ->update([
-                    'status' => 'lunas',
-                    'tanggal_bayar' => Carbon::now()
-                ]);
+            $iuranList = Iuran::with('jenisIuran')
+                ->whereIn('id', $validated['ids'])
+                ->get();
+
+            foreach ($iuranList as $iuran) {
+                $sisa = max(0, (float) $iuran->nominal - (float) $iuran->terbayar);
+                if ($sisa <= 0) {
+                    continue;
+                }
+
+                $paymentService->applyPayment(
+                    $iuran,
+                    $sisa,
+                    $paidAt,
+                    'Pembayaran massal',
+                    auth()->id()
+                );
+                $count++;
+                $totalNominal += $sisa;
+            }
 
             ActivityLog::log('bulk_pay', "Pembayaran massal untuk " . count($validated['ids']) . " data iuran");
 
-            return response()->json(['success' => true, 'message' => $count . ' data iuran berhasil dibayar.']);
+            return response()->json([
+                'success' => true,
+                'message' => $count . ' data iuran berhasil dibayar. Total: Rp ' . number_format($totalNominal, 0, ',', '.'),
+            ]);
         } catch (\Exception $e) {
             Log::error('Error bulk paying iuran: ' . $e->getMessage());
             return response()->json(['success' => false, 'message' => 'Terjadi kesalahan.'], 500);
         }
+    }
+
+    public function pay(Request $request, Iuran $iuran)
+    {
+        try {
+            $validated = $request->validate([
+                'nominal' => 'required',
+                'tanggal_bayar' => 'nullable|date',
+                'catatan' => 'nullable|string|max:255',
+            ]);
+
+            $nominal = $this->normalizePaymentNominal($validated['nominal']);
+            if ($nominal <= 0) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Nominal pembayaran harus lebih besar dari 0.',
+                ], 422);
+            }
+
+            $paidAt = !empty($validated['tanggal_bayar'])
+                ? Carbon::parse($validated['tanggal_bayar'])
+                : Carbon::now();
+
+            $result = app(IuranPaymentService::class)->applyPayment(
+                $iuran,
+                $nominal,
+                $paidAt,
+                $validated['catatan'] ?? null,
+                auth()->id()
+            );
+
+            ActivityLog::log(
+                'pay',
+                'Pembayaran iuran nominal Rp ' . number_format($nominal, 0, ',', '.') . " untuk iuran ID: {$iuran->id}"
+            );
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Pembayaran berhasil dialokasikan.',
+                'result' => $result,
+            ]);
+        } catch (\Throwable $e) {
+            Log::error('Error paying iuran: ' . $e->getMessage());
+            return response()->json([
+                'success' => false,
+                'message' => 'Terjadi kesalahan saat memproses pembayaran.',
+            ], 500);
+        }
+    }
+
+    private function normalizePaymentNominal(mixed $value): float
+    {
+        if (is_numeric($value)) {
+            return (float) $value;
+        }
+
+        $cleaned = preg_replace('/[^\d]/', '', (string) $value);
+        return (float) $cleaned;
     }
 }

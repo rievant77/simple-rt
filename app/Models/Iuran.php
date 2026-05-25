@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Iuran extends Model
 {
@@ -16,6 +17,7 @@ class Iuran extends Model
         'tahun',
         'minggu',
         'nominal',
+        'terbayar',
         'status',
         'tanggal_bayar',
         'tanggal',
@@ -24,6 +26,7 @@ class Iuran extends Model
 
     protected $casts = [
         'nominal' => 'decimal:0',
+        'terbayar' => 'decimal:0',
         'tanggal_bayar' => 'date',
         'tanggal' => 'date',
     ];
@@ -38,8 +41,18 @@ class Iuran extends Model
         return $this->belongsTo(JenisIuran::class, 'jenis_iuran_id');
     }
 
+    public function pembayaran(): HasMany
+    {
+        return $this->hasMany(IuranPembayaran::class, 'iuran_id');
+    }
+
     public function isLunas(): bool
     {
         return $this->status === 'lunas';
+    }
+
+    public function getSisaTagihanAttribute(): float
+    {
+        return max(0, (float) $this->nominal - (float) $this->terbayar);
     }
 }

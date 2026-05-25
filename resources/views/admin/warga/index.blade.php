@@ -74,6 +74,9 @@
 
                 const html = await response.text();
                 document.getElementById('warga-table-container').innerHTML = html;
+                if (window.Alpine) {
+                    window.Alpine.initTree(document.getElementById('warga-table-container'));
+                }
 
                 // Update URL browser
                 window.history.pushState({}, '', targetUrl.toString());

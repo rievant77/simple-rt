@@ -11,102 +11,7 @@
 @endsection
 
 @section('content')
-    <div x-data="{
-        selectedIds: [],
-        allIds: @json($iuran->pluck('id')),
-        get allSelected() { return this.allIds.length > 0 && this.selectedIds.length === this.allIds.length },
-        toggleAll() {
-            if (this.allSelected) {
-                this.selectedIds = [];
-            } else {
-                this.selectedIds = [...this.allIds];
-            }
-        },
-        toggleItem(id) {
-            if (this.selectedIds.includes(id)) {
-                this.selectedIds = this.selectedIds.filter(i => i !== id);
-            } else {
-                this.selectedIds.push(id);
-            }
-        },
-        async bulkDelete() {
-            if (this.selectedIds.length === 0) return;
-            const result = await Swal.fire({
-                title: 'Hapus ' + this.selectedIds.length + ' Data Iuran?',
-                text: 'Data yang dipilih akan dihapus permanen.',
-                icon: 'warning',
-                showCancelButton: true,
-                confirmButtonColor: '#d33',
-                cancelButtonColor: '#3085d6',
-                confirmButtonText: 'Ya, Hapus!',
-                cancelButtonText: 'Batal'
-            });
-            if (result.isConfirmed) {
-                const response = await fetch('{{ route('iuran.bulkDestroy') }}', {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'X-CSRF-TOKEN': '{{ csrf_token() }}'
-                    },
-                    body: JSON.stringify({ ids: this.selectedIds })
-                });
-                const data = await response.json();
-                if (data.success) {
-                    Swal.fire('Berhasil!', data.message, 'success').then(() => location.reload());
-                }
-            }
-        },
-        async bulkPay() {
-            if (this.selectedIds.length === 0) return;
-            const result = await Swal.fire({
-                title: 'Bayar ' + this.selectedIds.length + ' Data Iuran?',
-                text: 'Data yang dipilih akan ditandai sebagai Lunas.',
-                icon: 'question',
-                showCancelButton: true,
-                confirmButtonColor: '#10b981',
-                cancelButtonColor: '#3085d6',
-                confirmButtonText: 'Ya, Bayar!',
-                cancelButtonText: 'Batal'
-            });
-            if (result.isConfirmed) {
-                const response = await fetch('{{ route('iuran.bulkPay') }}', {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'X-CSRF-TOKEN': '{{ csrf_token() }}'
-                    },
-                    body: JSON.stringify({ ids: this.selectedIds })
-                });
-                const data = await response.json();
-                if (data.success) {
-                    Swal.fire('Berhasil!', data.message, 'success').then(() => location.reload());
-                } else {
-                    Swal.fire('Gagal!', data.message, 'error');
-                }
-            }
-        },
-        async toggleStatus(id) {
-            try {
-                const response = await fetch(`/iuran/${id}/toggle-status`, {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'X-CSRF-TOKEN': '{{ csrf_token() }}'
-                    }
-                });
-                const data = await response.json();
-                if (data.success) {
-                    // Update DOM or reload
-                    window.location.reload();
-                } else {
-                    Swal.fire('Gagal!', data.message, 'error');
-                }
-            } catch (error) {
-                console.error(error);
-                Swal.fire('Gagal!', 'Terjadi kesalahan koneksi.', 'error');
-            }
-        }
-    }">
+    <div x-data="iuranTable()">
         <!-- Summary Cards -->
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
             <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-4">
@@ -207,6 +112,15 @@
                     <option value="lunas" {{ request('status') == 'lunas' ? 'selected' : '' }}>Lunas</option>
                     <option value="belum_bayar" {{ request('status') == 'belum_bayar' ? 'selected' : '' }}>Belum Bayar
                     </option>
+                </select>
+
+                <!-- Data per Halaman -->
+                <select data-no-select2 name="per_page" onchange="this.form.submit()"
+                    class="px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                    <option value="15" {{ (int) request('per_page', 15) === 15 ? 'selected' : '' }}>15 data</option>
+                    <option value="25" {{ (int) request('per_page') === 25 ? 'selected' : '' }}>25 data</option>
+                    <option value="50" {{ (int) request('per_page') === 50 ? 'selected' : '' }}>50 data</option>
+                    <option value="100" {{ (int) request('per_page') === 100 ? 'selected' : '' }}>100 data</option>
                 </select>
 
                 <!-- Filter Jenis Iuran -->
@@ -315,8 +229,125 @@
             @endif
         </div>
 
-        <!-- Data Table -->
-        <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+        <!-- Data List (Mobile) -->
+        <div class="md:hidden space-y-3">
+            @forelse($iuran as $item)
+                @php
+                    $terbayar = $hasTerbayarColumn
+                        ? (float) ($item->terbayar ?? 0)
+                        : ($item->status === 'lunas' ? (float) $item->nominal : 0);
+                    $nominal = (float) $item->nominal;
+                    $sisa = max(0, $nominal - $terbayar);
+                @endphp
+                <article class="bg-white rounded-xl shadow-sm border border-gray-200 p-4"
+                    :class="{ 'ring-2 ring-blue-300 bg-blue-50': selectedIds.includes({{ $item->id }}) }">
+                    <div class="flex items-start justify-between gap-3">
+                        <div>
+                            <p class="text-sm font-semibold text-gray-900">{{ $item->kartuKeluarga?->kepalaKeluarga?->nama ?? 'Warga/KK Terhapus' }}</p>
+                            <p class="text-xs text-gray-500 mt-0.5">
+                                KK: <span class="font-mono">{{ $item->kartuKeluarga?->no_kk ?? '-' }}</span>
+                            </p>
+                        </div>
+                        @if (Auth::user()->canManageKeuangan())
+                            <input type="checkbox" :checked="selectedIds.includes({{ $item->id }})"
+                                @click="toggleItem({{ $item->id }})"
+                                class="w-5 h-5 mt-0.5 text-blue-600 border-gray-300 rounded focus:ring-blue-500">
+                        @endif
+                    </div>
+
+                    <div class="mt-3 space-y-1 text-xs text-gray-600">
+                        <p>
+                            @if($item->jenisIuran->periode === 'hari')
+                                <span class="text-indigo-600"><i class="far fa-calendar-alt mr-1"></i>{{ $item->tanggal ? $item->tanggal->format('d/m/Y') : '-' }}</span>
+                            @elseif($item->jenisIuran->periode === 'minggu')
+                                <span class="text-blue-600"><i class="far fa-calendar-check mr-1"></i>Minggu {{ $item->minggu }}, {{ \Carbon\Carbon::create()->month($item->bulan)->isoFormat('MMM') }} {{ $item->tahun }}</span>
+                            @else
+                                <span><i class="far fa-calendar-minus mr-1 text-gray-400"></i>{{ \Carbon\Carbon::create()->month($item->bulan)->isoFormat('MMMM') }} {{ $item->tahun }}</span>
+                            @endif
+                        </p>
+                        <p>Jenis: <span class="font-medium text-gray-800">{{ $item->jenisIuran->nama }}</span></p>
+                        <p>Dibayar: {{ $item->tanggal_bayar ? $item->tanggal_bayar->format('d/m/Y') : 'Belum' }}</p>
+                    </div>
+
+                    <div class="mt-3 grid grid-cols-3 gap-2 text-xs">
+                        <div class="bg-gray-50 rounded-lg px-2.5 py-2">
+                            <p class="text-gray-500">Tagihan</p>
+                            <p class="font-semibold text-gray-800">Rp{{ number_format($nominal, 0, ',', '.') }}</p>
+                        </div>
+                        <div class="bg-gray-50 rounded-lg px-2.5 py-2">
+                            <p class="text-gray-500">Terbayar</p>
+                            <p class="font-semibold text-green-600">Rp{{ number_format($terbayar, 0, ',', '.') }}</p>
+                        </div>
+                        <div class="bg-gray-50 rounded-lg px-2.5 py-2">
+                            <p class="text-gray-500">Sisa</p>
+                            <p class="font-semibold {{ $sisa > 0 ? 'text-amber-600' : 'text-green-600' }}">Rp{{ number_format($sisa, 0, ',', '.') }}</p>
+                        </div>
+                    </div>
+
+                    <div class="mt-3">
+                        @if ($item->status == 'lunas')
+                            <button type="button" @click="toggleStatus({{ $item->id }})"
+                                class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800 hover:bg-green-200 transition"
+                                title="Klik untuk ubah ke Belum Bayar">
+                                <i class="fas fa-check-circle mr-1"></i> Lunas
+                            </button>
+                        @else
+                            @if($terbayar > 0)
+                                <button type="button" @click="toggleStatus({{ $item->id }})"
+                                    class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-100 text-amber-800 hover:bg-amber-200 transition"
+                                    title="Klik untuk paksa ubah status">
+                                    <i class="fas fa-hourglass-half mr-1"></i> Cicilan
+                                </button>
+                            @else
+                                <button type="button" @click="toggleStatus({{ $item->id }})"
+                                    class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-800 hover:bg-red-200 transition"
+                                    title="Klik untuk ubah ke Lunas">
+                                    <i class="fas fa-clock mr-1"></i> Belum Bayar
+                                </button>
+                            @endif
+                        @endif
+                    </div>
+
+                    @if (Auth::user()->canManageKeuangan())
+                        <div class="mt-3 flex flex-wrap gap-2">
+                            <button type="button"
+                                @click="payIuran({{ $item->id }}, {{ $sisa > 0 ? (int) $sisa : (int) $nominal }})"
+                                class="inline-flex items-center px-3 py-1.5 text-xs font-medium rounded-lg bg-green-50 text-green-700 hover:bg-green-100"
+                                title="Bayar Iuran (bisa cicilan/lebih bayar)">
+                                <i class="fas fa-money-bill-wave mr-1.5"></i>Bayar
+                            </button>
+                            <a href="{{ route('iuran.edit', $item) }}"
+                                class="inline-flex items-center px-3 py-1.5 text-xs font-medium rounded-lg bg-amber-50 text-amber-700 hover:bg-amber-100"
+                                title="Edit">
+                                <i class="fas fa-edit mr-1.5"></i>Ubah
+                            </a>
+                            <form action="{{ route('iuran.destroy', $item) }}" method="POST"
+                                class="inline" data-confirm-delete="true" data-title="Hapus Iuran?"
+                                data-text="Data iuran ini akan dihapus permanen.">
+                                @csrf
+                                @method('DELETE')
+                                <button type="submit"
+                                    class="inline-flex items-center px-3 py-1.5 text-xs font-medium rounded-lg bg-red-50 text-red-700 hover:bg-red-100"
+                                    title="Hapus">
+                                    <i class="fas fa-trash mr-1.5"></i>Hapus
+                                </button>
+                            </form>
+                        </div>
+                    @endif
+                </article>
+            @empty
+                <div class="bg-white rounded-xl shadow-sm border border-gray-200 px-4 py-8 text-center text-gray-500">
+                    <i class="fas fa-money-bill-wave text-3xl mb-3 text-gray-300"></i>
+                    <p>Belum ada data iuran pada periode ini</p>
+                </div>
+            @endforelse
+            <div class="px-2">
+                {{ $iuran->links() }}
+            </div>
+        </div>
+
+        <!-- Data Table (Desktop) -->
+        <div class="hidden md:block bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
             <div class="overflow-x-auto">
                 <table class="w-full text-left border-collapse">
                     <thead class="bg-gray-50">
@@ -330,13 +361,20 @@
                             <th class="px-4 py-3 text-xs font-semibold text-gray-500 uppercase">Tanggal</th>
                             <th class="px-4 py-3 text-xs font-semibold text-gray-500 uppercase">Warga / KK</th>
                             <th class="px-4 py-3 text-xs font-semibold text-gray-500 uppercase">Jenis Iuran</th>
-                            <th class="px-4 py-3 text-xs font-semibold text-gray-500 uppercase">Nominal</th>
+                            <th class="px-4 py-3 text-xs font-semibold text-gray-500 uppercase">Tagihan / Progress</th>
                             <th class="px-4 py-3 text-xs font-semibold text-gray-500 uppercase">Status</th>
                             <th class="px-4 py-3 text-xs font-semibold text-gray-500 uppercase text-center no-sort">Aksi</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-gray-100">
                         @forelse($iuran as $item)
+                            @php
+                                $terbayar = $hasTerbayarColumn
+                                    ? (float) ($item->terbayar ?? 0)
+                                    : ($item->status === 'lunas' ? (float) $item->nominal : 0);
+                                $nominal = (float) $item->nominal;
+                                $sisa = max(0, $nominal - $terbayar);
+                            @endphp
                             <tr class="hover:bg-gray-50 transition"
                                 :class="{ 'bg-blue-50': selectedIds.includes({{ $item->id }}) }">
                                 @if (Auth::user()->canManageKeuangan())
@@ -375,7 +413,13 @@
                                     {{ $item->jenisIuran->nama }}
                                 </td>
                                 <td class="px-4 py-3 text-sm font-medium text-gray-900">
-                                    {{ 'Rp' . number_format($item->nominal, 0, ',', '.') }}
+                                    <div>{{ 'Rp' . number_format($nominal, 0, ',', '.') }}</div>
+                                    <div class="text-xs text-gray-500 mt-1">
+                                        Terbayar: <span class="font-semibold text-green-600">Rp{{ number_format($terbayar, 0, ',', '.') }}</span>
+                                    </div>
+                                    <div class="text-xs text-gray-500">
+                                        Sisa: <span class="font-semibold {{ $sisa > 0 ? 'text-amber-600' : 'text-green-600' }}">Rp{{ number_format($sisa, 0, ',', '.') }}</span>
+                                    </div>
                                 </td>
                                 <td class="px-4 py-3">
                                     @if ($item->status == 'lunas')
@@ -385,16 +429,30 @@
                                             <i class="fas fa-check-circle mr-1"></i> Lunas
                                         </button>
                                     @else
-                                        <button type="button" @click="toggleStatus({{ $item->id }})"
-                                            class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-800 hover:bg-red-200 transition"
-                                            title="Klik untuk ubah ke Lunas">
-                                            <i class="fas fa-clock mr-1"></i> Belum Bayar
-                                        </button>
+                                        @if($terbayar > 0)
+                                            <button type="button" @click="toggleStatus({{ $item->id }})"
+                                                class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-100 text-amber-800 hover:bg-amber-200 transition"
+                                                title="Klik untuk paksa ubah status">
+                                                <i class="fas fa-hourglass-half mr-1"></i> Cicilan
+                                            </button>
+                                        @else
+                                            <button type="button" @click="toggleStatus({{ $item->id }})"
+                                                class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-800 hover:bg-red-200 transition"
+                                                title="Klik untuk ubah ke Lunas">
+                                                <i class="fas fa-clock mr-1"></i> Belum Bayar
+                                            </button>
+                                        @endif
                                     @endif
                                 </td>
                                 <td class="px-4 py-3 text-sm">
                                     <div class="flex items-center justify-center space-x-1">
                                         @if (Auth::user()->canManageKeuangan())
+                                            <button type="button"
+                                                @click="payIuran({{ $item->id }}, {{ $sisa > 0 ? (int) $sisa : (int) $nominal }})"
+                                                class="p-2 text-green-600 hover:text-green-700"
+                                                title="Bayar Iuran (bisa cicilan/lebih bayar)">
+                                                <i class="fas fa-money-bill-wave"></i>
+                                            </button>
                                             <a href="{{ route('iuran.edit', $item) }}"
                                                 class="p-2 text-yellow-600 hover:text-yellow-700" title="Edit">
                                                 <i class="fas fa-edit"></i>
@@ -452,4 +510,159 @@
             </div>
         @endif
     </div>
+
+    <script>
+        document.addEventListener('alpine:init', () => {
+            Alpine.data('iuranTable', () => ({
+                selectedIds: [],
+                allIds: @json($iuran->pluck('id')),
+                payUrlBase: @json(url('iuran')),
+
+                get allSelected() {
+                    return this.allIds.length > 0 && this.selectedIds.length === this.allIds.length;
+                },
+
+                toggleAll() {
+                    if (this.allSelected) {
+                        this.selectedIds = [];
+                    } else {
+                        this.selectedIds = [...this.allIds];
+                    }
+                },
+
+                toggleItem(id) {
+                    if (this.selectedIds.includes(id)) {
+                        this.selectedIds = this.selectedIds.filter(i => i !== id);
+                    } else {
+                        this.selectedIds.push(id);
+                    }
+                },
+
+                async bulkDelete() {
+                    if (this.selectedIds.length === 0) return;
+                    const result = await Swal.fire({
+                        title: 'Hapus ' + this.selectedIds.length + ' Data Iuran?',
+                        text: 'Data yang dipilih akan dihapus permanen.',
+                        icon: 'warning',
+                        showCancelButton: true,
+                        confirmButtonColor: '#d33',
+                        cancelButtonColor: '#3085d6',
+                        confirmButtonText: 'Ya, Hapus!',
+                        cancelButtonText: 'Batal'
+                    });
+
+                    if (!result.isConfirmed) return;
+
+                    const response = await fetch(@json(route('iuran.bulkDestroy')), {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'X-CSRF-TOKEN': @json(csrf_token())
+                        },
+                        body: JSON.stringify({ ids: this.selectedIds })
+                    });
+                    const data = await response.json();
+                    if (data.success) {
+                        Swal.fire('Berhasil!', data.message, 'success').then(() => location.reload());
+                    }
+                },
+
+                async bulkPay() {
+                    if (this.selectedIds.length === 0) return;
+                    const result = await Swal.fire({
+                        title: 'Bayar ' + this.selectedIds.length + ' Data Iuran?',
+                        text: 'Data yang dipilih akan ditandai sebagai Lunas.',
+                        icon: 'question',
+                        showCancelButton: true,
+                        confirmButtonColor: '#10b981',
+                        cancelButtonColor: '#3085d6',
+                        confirmButtonText: 'Ya, Bayar!',
+                        cancelButtonText: 'Batal'
+                    });
+
+                    if (!result.isConfirmed) return;
+
+                    const response = await fetch(@json(route('iuran.bulkPay')), {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'X-CSRF-TOKEN': @json(csrf_token())
+                        },
+                        body: JSON.stringify({ ids: this.selectedIds })
+                    });
+                    const data = await response.json();
+                    if (data.success) {
+                        Swal.fire('Berhasil!', data.message, 'success').then(() => location.reload());
+                    } else {
+                        Swal.fire('Gagal!', data.message, 'error');
+                    }
+                },
+
+                async toggleStatus(id) {
+                    try {
+                        const response = await fetch(`/iuran/${id}/toggle-status`, {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'X-CSRF-TOKEN': @json(csrf_token())
+                            }
+                        });
+                        const data = await response.json();
+                        if (data.success) {
+                            window.location.reload();
+                        } else {
+                            Swal.fire('Gagal!', data.message, 'error');
+                        }
+                    } catch (error) {
+                        console.error(error);
+                        Swal.fire('Gagal!', 'Terjadi kesalahan koneksi.', 'error');
+                    }
+                },
+
+                async payIuran(id, defaultNominal = null) {
+                    const result = await Swal.fire({
+                        title: 'Input Pembayaran Iuran',
+                        input: 'text',
+                        inputLabel: 'Nominal Bayar (Rp)',
+                        inputValue: defaultNominal ? String(defaultNominal) : '',
+                        inputPlaceholder: 'Contoh: 50000',
+                        showCancelButton: true,
+                        confirmButtonText: 'Proses Bayar',
+                        cancelButtonText: 'Batal',
+                        preConfirm: (value) => {
+                            const nominal = parseInt(String(value || '').replace(/[^\d]/g, ''), 10);
+                            if (!nominal || nominal < 1) {
+                                Swal.showValidationMessage('Nominal harus lebih besar dari 0');
+                                return false;
+                            }
+                            return nominal;
+                        }
+                    });
+
+                    if (!result.isConfirmed) return;
+
+                    try {
+                        const response = await fetch(`${this.payUrlBase}/${id}/pay`, {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'X-CSRF-TOKEN': @json(csrf_token())
+                            },
+                            body: JSON.stringify({ nominal: result.value })
+                        });
+                        const data = await response.json();
+
+                        if (data.success) {
+                            Swal.fire('Berhasil!', data.message, 'success').then(() => location.reload());
+                        } else {
+                            Swal.fire('Gagal!', data.message || 'Pembayaran gagal diproses.', 'error');
+                        }
+                    } catch (error) {
+                        console.error(error);
+                        Swal.fire('Gagal!', 'Terjadi kesalahan koneksi.', 'error');
+                    }
+                }
+            }));
+        });
+    </script>
 @endsection

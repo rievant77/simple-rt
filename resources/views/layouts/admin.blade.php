@@ -388,7 +388,7 @@
         <script>
             $(document).ready(function() {
                 // Initialize Select2 (Exclude SweetAlert2 inputs)
-                $('select:not(.swal2-select)').select2({
+                $('select:not(.swal2-select):not([data-no-select2])').select2({
                     width: '100%',
                     placeholder: "Pilih..."
                 });
